@@ -13,9 +13,6 @@ CLASS /atrm/cl_transport DEFINITION
            tyt_e071k     TYPE STANDARD TABLE OF e071k WITH DEFAULT KEY,
            tyt_tline     TYPE STANDARD TABLE OF tline WITH DEFAULT KEY.
 
-    "! Result of a TMS tp call (import, forward, queue maintenance).
-    "! Same component names as type group STMS's STMS_TP_IMPORT, which is not
-    "! on every release: trm-core reads it as XML (/ATRM/IMPORT_TR test_result)
     TYPES: BEGIN OF ty_tr_request,
              trkorr  TYPE trkorr,
              tarcli  TYPE trtarcli,
@@ -24,17 +21,22 @@ CLASS /atrm/cl_transport DEFINITION
              owner   TYPE tmsowner,
            END OF ty_tr_request,
            tyt_tp_stdout TYPE STANDARD TABLE OF tpstdout WITH DEFAULT KEY,
-           tyt_tp_logptr TYPE STANDARD TABLE OF tplogptr WITH DEFAULT KEY,
-           BEGIN OF ty_tp_result,
-             request     TYPE ty_tr_request,
-             tp_ret_code TYPE trretcode,
-             tp_alog     TYPE trfile,
-             tp_slog     TYPE trfile,
-             tp_pid      TYPE wppid,
-             tp_stdout   TYPE tyt_tp_stdout,
-             tp_logptr   TYPE tyt_tp_logptr,
-             alert       TYPE stmscalert,
-           END OF ty_tp_result.
+           tyt_tp_logptr TYPE STANDARD TABLE OF tplogptr WITH DEFAULT KEY.
+
+    TYPES:
+      "! Result of a TMS tp call (import, forward, queue maintenance).
+      "! Same component names as type group STMS's STMS_TP_IMPORT, which is not
+      "! on every release: trm-core reads it as XML (/ATRM/IMPORT_TR test_result)
+      BEGIN OF ty_tp_result,
+        request     TYPE ty_tr_request,
+        tp_ret_code TYPE trretcode,
+        tp_alog     TYPE trfile,
+        tp_slog     TYPE trfile,
+        tp_pid      TYPE wppid,
+        tp_stdout   TYPE tyt_tp_stdout,
+        tp_logptr   TYPE tyt_tp_logptr,
+        alert       TYPE stmscalert,
+      END OF ty_tp_result.
 
     "! Constructor
     "! @parameter trkorr | Transport request number
@@ -1129,19 +1131,34 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD refresh_tms_txt.
-    DATA ls_tmsbuftxt TYPE tmsbuftxt.
-    SELECT SINGLE * FROM tmsbuftxt INTO ls_tmsbuftxt WHERE trkorr EQ gv_trkorr.
+    " There is no standard API to refresh a single TMS buffer text: TMS
+    " (TMS_MGR_FILL_TRANSPORT_QUEUE) only fills rows whose text is blank, and the
+    " only standard reset is wiping the whole buffer. Refresh the row the same way
+    " TMS fills it locally: E07T text in any language (TMSBUFTXT has no language
+    " key), owner from E070, source client from E070C.
+    " Only an existing row is updated, nothing is inserted; never raise on failure
+    DATA: lv_trkorr TYPE trkorr,
+          lv_text   TYPE as4text,
+          lv_owner  TYPE tmsowner,
+          lv_srccli TYPE trclient.
+
+    SELECT SINGLE trkorr FROM tmsbuftxt INTO lv_trkorr WHERE trkorr EQ gv_trkorr.
     CHECK sy-subrc EQ 0.
-    SELECT SINGLE as4text FROM e07t INTO ls_tmsbuftxt-text
+
+    SELECT SINGLE as4text FROM e07t INTO lv_text
       WHERE trkorr EQ gv_trkorr
-        AND langu EQ sy-langu.
-    SELECT SINGLE as4user FROM e070 INTO ls_tmsbuftxt-owner WHERE trkorr EQ gv_trkorr.
-    SELECT SINGLE client FROM e070c INTO ls_tmsbuftxt-srccli
-      WHERE trkorr EQ gv_trkorr.
-    " there's no standard way to update buffer text table other than clearing the buffer as a whole?
-    MODIFY tmsbuftxt FROM ls_tmsbuftxt.
-    COMMIT WORK AND WAIT.
-    " don't raise exception if it fails!!
+        AND as4text <> space.
+    SELECT SINGLE as4user FROM e070 INTO lv_owner WHERE trkorr EQ gv_trkorr.
+    SELECT SINGLE client FROM e070c INTO lv_srccli WHERE trkorr EQ gv_trkorr.
+    CHECK lv_text IS NOT INITIAL OR lv_owner IS NOT INITIAL.
+
+    UPDATE tmsbuftxt SET text   = lv_text
+                         owner  = lv_owner
+                         srccli = lv_srccli
+                   WHERE trkorr EQ gv_trkorr.
+    IF sy-subrc EQ 0.
+      COMMIT WORK AND WAIT.
+    ENDIF.
   ENDMETHOD.
 
   METHOD get_e071.
