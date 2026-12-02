@@ -4,6 +4,7 @@ CLASS /atrm/cl_pa_fiori_cache_clean DEFINITION
   CREATE PUBLIC .
 
   PUBLIC SECTION.
+    TYPE-POOLS abap.
 
     CONSTANTS trm_pa TYPE flag VALUE 'X'.                   "#EC NOTEXT
 
