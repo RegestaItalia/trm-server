@@ -2689,6 +2689,40 @@
      </DOCUMENTATION>
     </item>
     <item>
+     <FUNCNAME>/ATRM/RESET_TABLE_BUFFER</FUNCNAME>
+     <REMOTE_CALL>R</REMOTE_CALL>
+     <SHORT_TEXT>Reset table buffer on all application servers</SHORT_TEXT>
+     <IMPORT>
+      <RSIMP>
+       <PARAMETER>TABNAME</PARAMETER>
+       <TYP>TABNAME</TYP>
+      </RSIMP>
+     </IMPORT>
+     <EXCEPTION>
+      <RSEXC>
+       <EXCEPTION>TRM_RFC_UNAUTHORIZED</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>GENERIC</EXCEPTION>
+      </RSEXC>
+     </EXCEPTION>
+     <DOCUMENTATION>
+      <RSFDO>
+       <PARAMETER>TABNAME</PARAMETER>
+       <KIND>P</KIND>
+       <STEXT>Buffered table</STEXT>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>TRM_RFC_UNAUTHORIZED</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>GENERIC</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+     </DOCUMENTATION>
+    </item>
+    <item>
      <FUNCNAME>/ATRM/SET_INSTALL_DEVC</FUNCNAME>
      <REMOTE_CALL>R</REMOTE_CALL>
      <SHORT_TEXT>Update install package table</SHORT_TEXT>

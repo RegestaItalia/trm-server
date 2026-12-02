@@ -10,6 +10,7 @@ Legend
 
 2026-11-13 v8.2.0
 -------------------
++ reset table buffer api (/atrm/reset_table_buffer): invalidates a buffered table on every application server, falling back to the current one
 + http base url api (/atrm/get_http_base_url)
 ! enho dependencies (r3tr objects, sub-object roots, enhanced function modules)
 * package create on releases without I_SUPPRESS_CORR_INSERT (temporary transport request)

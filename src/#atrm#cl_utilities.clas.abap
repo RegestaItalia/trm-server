@@ -151,6 +151,14 @@ CLASS /atrm/cl_utilities DEFINITION
       IMPORTING service         TYPE string OPTIONAL
       RETURNING VALUE(base_url) TYPE string
       RAISING   /atrm/cx_exception.
+    "! Invalidate the table buffer of a table on every application server: the next reads go to the
+    "! database. tp writes the imported rows outside the application server, so buffered reads
+    "! (e.g. the package API and the transport checks reading TDEVC and TADIR) can still return
+    "! the state before an import until the next buffer synchronization
+    "! @parameter tabname | Buffered table
+    CLASS-METHODS reset_table_buffer
+      IMPORTING tabname TYPE tabname
+      RAISING   /atrm/cx_exception.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
@@ -749,5 +757,42 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     " lv_url is the normalized service path (empty if no service was passed)
     CONCATENATE lv_scheme '://' lv_host ':' lv_port lv_url INTO base_url.
     TRANSLATE base_url TO LOWER CASE.
+  ENDMETHOD.
+
+  METHOD reset_table_buffer.
+    DATA: lv_subrc   TYPE sy-subrc,
+          lv_message TYPE string.
+
+    IF tabname IS INITIAL.
+      /atrm/cx_exception=>raise( iv_message = 'No table name' ).
+    ENDIF.
+
+    " this server first, then the other application servers (REST calls can reach any of them).
+    " When the other servers can't be reset (or REMOTE isn't known on this release),
+    " this server is reset alone: the RFC session that called runs here
+    TRY.
+        CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+          EXPORTING
+            remote  = 'X'
+            tabname = tabname
+          EXCEPTIONS
+            OTHERS  = 1.
+        lv_subrc = sy-subrc.
+      CATCH cx_sy_dyn_call_error.
+        lv_subrc = 1.
+    ENDTRY.
+    IF lv_subrc = 0.
+      RETURN.
+    ENDIF.
+
+    CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+      EXPORTING
+        tabname = tabname
+      EXCEPTIONS
+        OTHERS  = 1.
+    IF sy-subrc <> 0.
+      CONCATENATE 'Table buffer of' tabname 'could not be reset' INTO lv_message SEPARATED BY space.
+      /atrm/cx_exception=>raise( iv_message = lv_message ).
+    ENDIF.
   ENDMETHOD.
 ENDCLASS.
