@@ -43,6 +43,32 @@ CLASS /atrm/cl_pa_activate_sicf_node DEFINITION
   PROTECTED SECTION.
   PRIVATE SECTION.
 
+    "! Reason for a URL that does not resolve to a SICF node
+    "! @parameter url      | Url
+    "! @parameter hostname | Hostname
+    "! @parameter reason   | Reason text
+    CLASS-METHODS not_found_reason
+      IMPORTING
+        !url          TYPE string
+        !hostname     TYPE ty_icfname
+      RETURNING
+        VALUE(reason) TYPE string.
+
+    "! Error message naming the action, the node and the reason
+    "! @parameter action   | What failed (check, activate)
+    "! @parameter url      | Url
+    "! @parameter hostname | Hostname
+    "! @parameter reason   | Reason text
+    "! @parameter message  | Message text
+    CLASS-METHODS error_message
+      IMPORTING
+        !action        TYPE string
+        !url           TYPE string
+        !hostname      TYPE ty_icfname
+        !reason        TYPE string
+      RETURNING
+        VALUE(message) TYPE string.
+
 ENDCLASS.
 
 
@@ -50,10 +76,19 @@ ENDCLASS.
 CLASS /atrm/cl_pa_activate_sicf_node IMPLEMENTATION.
 
 
+  METHOD error_message.
+    CONCATENATE 'Cannot' action 'SICF node' url 'on host' hostname INTO message SEPARATED BY space.
+    CONCATENATE message ':' INTO message.
+    CONCATENATE message reason INTO message SEPARATED BY space.
+  ENDMETHOD.
+
+
   METHOD execute.
     DATA: icfurlbuf  TYPE ty_icfurlbuf,
           icfname    TYPE ty_icfname,
           root       TYPE REF TO cx_dynamic_check,
+          lv_subrc   TYPE sy-subrc,
+          lv_reason  TYPE string,
           lv_message TYPE string,
           ls_message LIKE LINE OF messages.
     icfurlbuf = url.
@@ -70,7 +105,8 @@ CLASS /atrm/cl_pa_activate_sicf_node IMPLEMENTATION.
             url_and_nodeguid_space   = 4
             url_and_nodeguid_fill_in = 5
             OTHERS                   = 6.
-        IF sy-subrc EQ 0.
+        lv_subrc = sy-subrc.
+        IF lv_subrc EQ 0.
           CONCATENATE 'Activated SICF node' url 'host' hostname INTO lv_message SEPARATED BY space.
           CONDENSE lv_message.
           cl_message_helper=>set_msg_vars_for_clike( lv_message ).
@@ -78,7 +114,24 @@ CLASS /atrm/cl_pa_activate_sicf_node IMPLEMENTATION.
           ls_message-msgty = 'S'.
           APPEND ls_message TO messages.
         ELSE.
-          /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-generic ).
+          " sy-msg* is not set by these exceptions: build the message here
+          CASE lv_subrc.
+            WHEN 1.
+              lv_reason = not_found_reason( url = url hostname = hostname ).
+            WHEN 2.
+              lv_reason = 'the node is locked by another user'.
+            WHEN 3.
+              lv_reason = 'no authorization to activate SICF nodes'.
+            WHEN 4.
+              lv_reason = 'the URL is empty'.
+            WHEN OTHERS.
+              lv_reason = 'unexpected error'.
+          ENDCASE.
+          lv_message = error_message( action = `activate` url = url hostname = hostname reason = lv_reason ).
+          /atrm/cx_exception=>raise(
+            iv_message = lv_message
+            iv_reason  = /atrm/cx_exception=>c_reason-generic
+          ).
         ENDIF.
       CATCH cx_sy_dyn_call_error INTO root.
         /atrm/cx_exception=>raise(
@@ -89,10 +142,25 @@ CLASS /atrm/cl_pa_activate_sicf_node IMPLEMENTATION.
   ENDMETHOD.
 
 
+  METHOD not_found_reason.
+    DATA lv_pattern TYPE string.
+    " the URL is resolved below the host node: /default_host/sap/bc/x is not found
+    CONCATENATE '/' hostname '/*' INTO lv_pattern.
+    IF hostname IS NOT INITIAL AND url CP lv_pattern.
+      reason = 'the URL must not include the host, start it with /sap/'.
+    ELSE.
+      reason = 'node not found'.
+    ENDIF.
+  ENDMETHOD.
+
+
   METHOD pre.
-    DATA: icfname   TYPE ty_icfname,
-          root      TYPE REF TO cx_dynamic_check,
-          active    TYPE c.
+    DATA: icfname    TYPE ty_icfname,
+          root       TYPE REF TO cx_dynamic_check,
+          active     TYPE c,
+          lv_subrc   TYPE sy-subrc,
+          lv_reason  TYPE string,
+          lv_message TYPE string.
     CLEAR execute.
     icfname = hostname.
     TRY.
@@ -107,12 +175,28 @@ CLASS /atrm/cl_pa_activate_sicf_node IMPLEMENTATION.
             empty_url_and_nodeguid = 2
             internal_error         = 3
             OTHERS                 = 4.
-        IF sy-subrc EQ 0.
+        lv_subrc = sy-subrc.
+        IF lv_subrc EQ 0.
           IF active <> 'X'.
             execute = 'X'.
           ENDIF.
         ELSE.
-          /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-generic ).
+          " sy-msg* is not set by these exceptions: build the message here
+          CASE lv_subrc.
+            WHEN 1.
+              lv_reason = not_found_reason( url = url hostname = hostname ).
+            WHEN 2.
+              lv_reason = 'the URL is empty'.
+            WHEN 3.
+              lv_reason = 'the URL could not be resolved (it must start with /, or no SICF authorization)'.
+            WHEN OTHERS.
+              lv_reason = 'unexpected error'.
+          ENDCASE.
+          lv_message = error_message( action = `check` url = url hostname = hostname reason = lv_reason ).
+          /atrm/cx_exception=>raise(
+            iv_message = lv_message
+            iv_reason  = /atrm/cx_exception=>c_reason-generic
+          ).
         ENDIF.
       CATCH cx_sy_dyn_call_error INTO root.
         /atrm/cx_exception=>raise(
