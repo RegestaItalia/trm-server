@@ -896,6 +896,8 @@ CLASS lcl_report DEFINITION.
       IMPORTING
         manifest TYPE xstring.
     CLASS-METHODS activate_rest_sicf.
+    METHODS refresh_tms_txt
+      IMPORTING trkorr TYPE trkorr.
 
 ENDCLASS.
 
@@ -1422,6 +1424,7 @@ CLASS lcl_report IMPLEMENTATION.
     ENDIF.
     execute_post_activities(
       manifest = manifest ).
+    refresh_tms_txt( trkorr ).
   ENDMETHOD.
 
   METHOD validate_installation.
@@ -2189,6 +2192,27 @@ CLASS lcl_report IMPLEMENTATION.
       CATCH cx_sy_dyn_call_error.
         display_error( 'SICF node "/ztrmserver" is not active! Activate it manually.' ).
         WRITE: /, 'SICF node "/ztrmserver" is not active! Activate it manually.'.
+    ENDTRY.
+  ENDMETHOD.
+  METHOD refresh_tms_txt.
+    " On a reinstall the TMS queue entry keeps the text/owner of the previous import:
+    " refresh it from E07T/E070. Nothing to do on a first install (no stale entry).
+    " /ATRM/CL_TRANSPORT is only there once trm-server is installed: call it
+    " dynamically, and never let a failure here fail the installation
+    DATA: transport  TYPE REF TO object,
+          exception  TYPE REF TO cx_root,
+          error_text TYPE string.
+
+    TRY.
+        CREATE OBJECT transport TYPE ('/ATRM/CL_TRANSPORT')
+          EXPORTING
+            trkorr = trkorr.
+        CALL METHOD transport->('REFRESH_TMS_TXT').
+      CATCH cx_root INTO exception.
+        error_text = exception->get_text( ).
+        CONCATENATE 'Could not refresh TMS queue text of' trkorr ':' error_text
+          INTO error_text SEPARATED BY space.
+        write_log( error_text ).
     ENDTRY.
   ENDMETHOD.
 
