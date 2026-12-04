@@ -139,6 +139,15 @@ CLASS /atrm/cl_package DEFINITION
     CLASS-METHODS get_devclass_target
       IMPORTING devclass      TYPE devclass
       RETURNING VALUE(target) TYPE tr_target.
+    "! TR_REQ_CHECK_OBJECT buffers the last checked package, with the consolidation target of its
+    "! stored transport layer, in a static (SS_TDEVC) and reads TDEVC again only for a different
+    "! package. The static lives as long as the session, so it outlives an RFC call: checking another
+    "! package (a read-only check, its result is irrelevant) makes the next check of this one read it again
+    "! @parameter devclass | Package whose buffered check data is discarded
+    "! @parameter request | Request the check is run for
+    CLASS-METHODS refresh_request_check
+      IMPORTING devclass TYPE devclass
+                request  TYPE trkorr.
 ENDCLASS.
 
 
@@ -814,8 +823,6 @@ CLASS /atrm/cl_package IMPLEMENTATION.
           lv_task_type TYPE trfunction,
           lv_request   TYPE trkorr,
           lv_reason    TYPE string,
-          ls_object    TYPE e071,
-          ls_header    TYPE trwbo_request_header,
           lx_save      TYPE REF TO /atrm/cx_exception,
           lx_cleanup   TYPE REF TO /atrm/cx_exception,
           lt_log       TYPE /atrm/cx_exception=>tyt_log,
@@ -855,28 +862,9 @@ CLASS /atrm/cl_package IMPLEMENTATION.
                                                          task_type = lv_task_type ).
     request = lo_transport->get_trkorr( ).
 
-    "TR_REQ_CHECK_OBJECT buffers the last checked package in a static (SS_TDEVC) and reads
-    "TDEVC again only for a different package: after an earlier save of this package in the
-    "same session it checks the stale layer and refuses the request with TK 332. Checking
-    "another package first (a read-only check, its result is irrelevant) refreshes it.
-    "A $ package (or a DEVC entry named $...) is refused (TK 301) before the buffer is read
-    SELECT pgmid object obj_name FROM tadir UP TO 1 ROWS
-      INTO (ls_object-pgmid, ls_object-object, ls_object-obj_name)
-      WHERE pgmid = 'R3TR' AND object = 'DEVC'
-        AND devclass <> package->package_name AND devclass NOT LIKE '$%'
-        AND obj_name NOT LIKE '$%'.
-    ENDSELECT.
-    IF sy-subrc = 0.
-      ls_header-trkorr         = request.
-      ls_header-trfunction     = 'K'.
-      ls_header-clients_filled = 'X'.
-      CALL FUNCTION 'TR_REQ_CHECK_OBJECT'
-        EXPORTING
-          is_object         = ls_object
-          is_request_header = ls_header
-        EXCEPTIONS
-          OTHERS            = 1.
-    ENDIF.
+    "after an earlier save of this package in the same session, the CTS check would use the
+    "stale layer and refuse the request with TK 332
+    refresh_request_check( devclass = package->package_name request = request ).
 
     lv_request = request.
     TRY.
@@ -890,6 +878,11 @@ CLASS /atrm/cl_package IMPLEMENTATION.
         lo_transport->delete( ).
       CATCH /atrm/cx_exception INTO lx_cleanup.
     ENDTRY.
+
+    "the save checked the package with the layer stored before it: a later check in this session
+    "(e.g. TR_LOCK_REQUEST in the next RFC call of the same connection) would use that one and
+    "refuse a request to the new layer's target with TK 332
+    refresh_request_check( devclass = package->package_name request = request ).
 
     IF lx_cleanup IS BOUND.
       lv_reason = lx_cleanup->get_text( ).
@@ -929,5 +922,34 @@ CLASS /atrm/cl_package IMPLEMENTATION.
       lv_devclass = lv_parentcl.
     ENDDO.
     target = get_layer_target( lv_layer ).
+  ENDMETHOD.
+
+  METHOD refresh_request_check.
+    DATA: lv_devclass TYPE devclass,
+          ls_object   TYPE e071,
+          ls_header   TYPE trwbo_request_header.
+
+    "TADIR has a DEVCLASS column too
+    lv_devclass = devclass.
+    "a $ package (or a DEVC entry named $...) is refused (TK 301) before the buffer is read
+    SELECT pgmid object obj_name FROM tadir UP TO 1 ROWS
+      INTO (ls_object-pgmid, ls_object-object, ls_object-obj_name)
+      WHERE pgmid = 'R3TR' AND object = 'DEVC'
+        AND devclass <> lv_devclass AND devclass NOT LIKE '$%'
+        AND obj_name NOT LIKE '$%'.
+    ENDSELECT.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    "only the header is checked: the request doesn't need to exist
+    ls_header-trkorr         = request.
+    ls_header-trfunction     = 'K'.
+    ls_header-clients_filled = 'X'.
+    CALL FUNCTION 'TR_REQ_CHECK_OBJECT'
+      EXPORTING
+        is_object         = ls_object
+        is_request_header = ls_header
+      EXCEPTIONS
+        OTHERS            = 1.
   ENDMETHOD.
 ENDCLASS.
