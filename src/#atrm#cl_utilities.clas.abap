@@ -485,46 +485,51 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_objs_locks.
-    TYPES: BEGIN OF ty_aux,
-             pgmid    TYPE e071-pgmid,
-             object   TYPE e071-object,
-             obj_name TYPE e071-obj_name,
-             trkorr   TYPE e070-trkorr,
-             strkorr  TYPE e070-strkorr,
-           END OF ty_aux.
-    DATA: ls_object      LIKE LINE OF objects,
-          lt_objects_aux TYPE STANDARD TABLE OF ty_aux,
-          lt_result_aux  TYPE STANDARD TABLE OF ty_aux,
-          ls_result_aux  LIKE LINE OF lt_result_aux.
-    FIELD-SYMBOLS: <fs_object_aux> TYPE ty_aux,
-                   <fs_obj_lock>   TYPE /atrm/object_lock.
+    " Read the CTS lock table (TLOCK) through TR_CHECK_OBJECT_LOCK: an object changed inside
+    " a request is recorded with its sub-object (e.g. LIMU REPS for R3TR PROG), so looking
+    " for the R3TR key in E071 would miss it
+    DATA: ls_object     LIKE LINE OF objects,
+          lv_pgmid      TYPE e071-pgmid,
+          lv_object     TYPE e071-object,
+          lv_obj_name   TYPE e071-obj_name,
+          lv_locked     TYPE trpari-s_checked,
+          lv_lock_order TYPE e070-trkorr,
+          lv_lock_task  TYPE e070-trkorr.
+    FIELD-SYMBOLS: <fs_obj_lock> TYPE /atrm/object_lock.
     LOOP AT objects INTO ls_object.
-      UNASSIGN <fs_object_aux>.
-      APPEND INITIAL LINE TO lt_objects_aux ASSIGNING <fs_object_aux>.
-      MOVE-CORRESPONDING ls_object TO <fs_object_aux>.
-    ENDLOOP.
-    CHECK lt_objects_aux[] IS NOT INITIAL.
-    SELECT pgmid object obj_name trkorr strkorr
-      FROM /atrm/v_obj_lock
-      INTO CORRESPONDING FIELDS OF TABLE lt_result_aux
-      FOR ALL ENTRIES IN lt_objects_aux
-      WHERE pgmid EQ lt_objects_aux-pgmid
-        AND object EQ lt_objects_aux-object
-        AND obj_name EQ lt_objects_aux-obj_name
-        AND ( trstatus EQ 'D' OR trstatus EQ 'L' )
-        AND ( trfunction EQ 'K' OR trfunction EQ 'S' OR trfunction EQ 'R' ).
-    LOOP AT lt_result_aux INTO ls_result_aux.
-      UNASSIGN <fs_obj_lock>.
-      READ TABLE locks TRANSPORTING NO FIELDS WITH KEY pgmid = ls_result_aux-pgmid object = ls_result_aux-object obj_name = ls_result_aux-obj_name.
+      READ TABLE locks TRANSPORTING NO FIELDS WITH KEY pgmid = ls_object-pgmid object = ls_object-object obj_name = ls_object-obj_name.
       CHECK sy-subrc <> 0.
+      CLEAR: lv_locked, lv_lock_order, lv_lock_task.
+      lv_pgmid = ls_object-pgmid.
+      lv_object = ls_object-object.
+      lv_obj_name = ls_object-obj_name.
+      CALL FUNCTION 'TR_CHECK_OBJECT_LOCK'
+        EXPORTING
+          wi_pgmid             = lv_pgmid
+          wi_object            = lv_object
+          wi_objname           = lv_obj_name
+        IMPORTING
+          we_locked            = lv_locked
+          we_lock_order        = lv_lock_order
+          we_lock_task         = lv_lock_task
+        EXCEPTIONS
+          empty_key            = 1
+          no_systemname        = 2
+          no_systemtype        = 3
+          unallowed_lock_order = 4
+          OTHERS               = 5.
+      IF sy-subrc <> 0 OR lv_locked IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      UNASSIGN <fs_obj_lock>.
       APPEND INITIAL LINE TO locks ASSIGNING <fs_obj_lock>.
-      <fs_obj_lock>-pgmid = ls_result_aux-pgmid.
-      <fs_obj_lock>-object = ls_result_aux-object.
-      <fs_obj_lock>-obj_name = ls_result_aux-obj_name.
-      IF ls_result_aux-strkorr IS NOT INITIAL.
-        <fs_obj_lock>-trkorr = ls_result_aux-strkorr.
+      <fs_obj_lock>-pgmid = ls_object-pgmid.
+      <fs_obj_lock>-object = ls_object-object.
+      <fs_obj_lock>-obj_name = ls_object-obj_name.
+      IF lv_lock_order IS NOT INITIAL.
+        <fs_obj_lock>-trkorr = lv_lock_order.
       ELSE.
-        <fs_obj_lock>-trkorr = ls_result_aux-trkorr.
+        <fs_obj_lock>-trkorr = lv_lock_task.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.

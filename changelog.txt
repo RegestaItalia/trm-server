@@ -16,6 +16,7 @@ Legend
 * package create on releases without I_SUPPRESS_CORR_INSERT (temporary transport request)
 ! /atrm/symsg instead of symsg in exception and post activity messages
 * fiori cache clean post activity: dumped (DYNPRO_SEND_IN_BACKGROUND) when run over RFC, as report /UI2/DELETE_CACHE_AFTER_IMP asks for confirmation; /UI2/CL_CACHE_HANDLER is now called dynamically instead
+* object locks api (/atrm/get_objs_locks): objects changed inside a request (sub-object entries such as LIMU REPS or LIMU METH) were reported as released; locks are now read from the cts lock table
 
 2026-11-10 v8.1.0
 -------------------
