@@ -9,9 +9,9 @@ FUNCTION /ATRM/GET_CLIENT.
 *"----------------------------------------------------------------------
   PERFORM check_auth.
 
-  /atrm/cl_utilities=>get_client(
+  CALL METHOD /atrm/cl_utilities=>get_client
     IMPORTING
       client     = client
-      cccoractiv = cccoractiv ).
+      cccoractiv = cccoractiv.
 
 ENDFUNCTION.

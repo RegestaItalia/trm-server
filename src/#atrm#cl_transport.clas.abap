@@ -1974,13 +1974,23 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
     DATA: ls_header    TYPE trwbo_request_header,
           lt_e071      TYPE STANDARD TABLE OF e071,
           lt_e071k     TYPE STANDARD TABLE OF e071k,
-          lt_e071k_str TYPE e071k_strtyp,
           ls_e071      TYPE e071,
           ls_e071k     TYPE e071k,
-          ls_e071k_str TYPE e071k_str,
           lt_messages  TYPE ctsgerrmsgs,
           ls_message   TYPE ctsgerrmsg,
-          lv_message   TYPE string.
+          lv_message   TYPE string,
+          lt_params    TYPE abap_func_parmbind_tab,
+          ls_param     TYPE abap_func_parmbind,
+          lt_excps     TYPE abap_func_excpbind_tab,
+          ls_excp      TYPE abap_func_excpbind,
+          lr_e071k_str TYPE REF TO data,
+          lt_chk_param TYPE abap_func_parmbind_tab.
+    CONSTANTS: lc_kind_exporting TYPE i VALUE 10, " = abap_func_exporting
+               lc_kind_importing TYPE i VALUE 20, " = abap_func_importing
+               lc_kind_tables    TYPE i VALUE 30, " = abap_func_tables
+               lc_kind_changing  TYPE i VALUE 40. " = abap_func_changing
+    FIELD-SYMBOLS: <lt_e071k_str> TYPE ANY TABLE,
+                   <ls_e071k_str> TYPE any.
 
     ls_header-trkorr = gv_trkorr.
     CALL FUNCTION 'TRINT_READ_REQUEST_HEADER'
@@ -1996,35 +2006,61 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
     ENDIF.
     ls_header-clients_filled = 'X'.
 
+    "long table keys (WT_E071K_STR, type E071K_STRTYP) are missing on old releases (SAP_BASIS 700):
+    "bind them only where TR_READ_COMM has them
+    CALL METHOD add_fm_value EXPORTING name = 'WI_TRKORR' value = trkorr CHANGING params = lt_params.
+    CALL METHOD add_fm_value EXPORTING name = 'WI_DIALOG' value = ' ' CHANGING params = lt_params.
+    CALL METHOD add_fm_value EXPORTING name = 'WI_SEL_E071' value = 'X' CHANGING params = lt_params.
+    CALL METHOD add_fm_value EXPORTING name = 'WI_SEL_E071K' value = 'X' CHANGING params = lt_params.
+    ls_param-name = 'WT_E071'.
+    ls_param-kind = lc_kind_tables.
+    GET REFERENCE OF lt_e071 INTO ls_param-value.
+    INSERT ls_param INTO TABLE lt_params.
+    ls_param-name = 'WT_E071K'.
+    ls_param-kind = lc_kind_tables.
+    GET REFERENCE OF lt_e071k INTO ls_param-value.
+    INSERT ls_param INTO TABLE lt_params.
+    lr_e071k_str = create_fm_param_data( funcname = 'TR_READ_COMM' parameter = 'WT_E071K_STR' ).
+    IF lr_e071k_str IS BOUND.
+      ls_param-name = 'WT_E071K_STR'.
+      ls_param-kind = lc_kind_importing.
+      ls_param-value = lr_e071k_str.
+      INSERT ls_param INTO TABLE lt_params.
+    ENDIF.
+    ls_excp-name = 'OTHERS'.
+    ls_excp-value = 1.
+    INSERT ls_excp INTO TABLE lt_excps.
     CALL FUNCTION 'TR_READ_COMM'
-      EXPORTING
-        wi_trkorr    = trkorr
-        wi_dialog    = ' '
-        wi_sel_e071  = 'X'
-        wi_sel_e071k = 'X'
-      IMPORTING
-        wt_e071k_str = lt_e071k_str
-      TABLES
-        wt_e071      = lt_e071
-        wt_e071k     = lt_e071k
-      EXCEPTIONS
-        OTHERS       = 1.
+      PARAMETER-TABLE lt_params
+      EXCEPTION-TABLE lt_excps.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( ).
     ENDIF.
 
     "collect mode: only the refusal of client-specific entries matters here, the copy itself handles the rest
+    "IV_DIALOG (default 'X') is missing on old releases (SAP_BASIS 700): bind it only where it exists.
+    "Without it there is no dialog either: it only reaches TR_P_CHECK_OBJECT_PATCHABLE in SAP's own
+    "hot-package systems (system type SAP, edit flag P), and in collect mode every error is collected
+    ls_param-name = 'IS_OBJECT'.
+    ls_param-kind = lc_kind_exporting.
+    GET REFERENCE OF ls_e071 INTO ls_param-value.
+    INSERT ls_param INTO TABLE lt_chk_param.
+    ls_param-name = 'IS_REQUEST_HEADER'.
+    ls_param-kind = lc_kind_exporting.
+    GET REFERENCE OF ls_header INTO ls_param-value.
+    INSERT ls_param INTO TABLE lt_chk_param.
+    CALL METHOD add_fm_value EXPORTING name = 'IV_COLLECT_MODE' value = 'X' CHANGING params = lt_chk_param.
+    IF fm_has_parameter( funcname = 'TR_REQ_CHECK_OBJECT' parameter = 'IV_DIALOG' ) IS NOT INITIAL.
+      CALL METHOD add_fm_value EXPORTING name = 'IV_DIALOG' value = ' ' CHANGING params = lt_chk_param.
+    ENDIF.
+    ls_param-name = 'CT_MESSAGES'.
+    ls_param-kind = lc_kind_changing.
+    GET REFERENCE OF lt_messages INTO ls_param-value.
+    INSERT ls_param INTO TABLE lt_chk_param.
     LOOP AT lt_e071 INTO ls_e071.
       CALL FUNCTION 'TR_REQ_CHECK_OBJECT'
-        EXPORTING
-          is_object         = ls_e071
-          is_request_header = ls_header
-          iv_collect_mode   = 'X'
-          iv_dialog         = ' '
-        CHANGING
-          ct_messages       = lt_messages
-        EXCEPTIONS
-          OTHERS            = 1.
+        PARAMETER-TABLE lt_chk_param
+        EXCEPTION-TABLE lt_excps.
     ENDLOOP.
     LOOP AT lt_e071k INTO ls_e071k.
       CALL FUNCTION 'TR_REQ_CHECK_KEY'
@@ -2037,17 +2073,20 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
         EXCEPTIONS
           OTHERS            = 1.
     ENDLOOP.
-    LOOP AT lt_e071k_str INTO ls_e071k_str.
-      CALL FUNCTION 'TR_REQ_CHECK_KEY_STR'
-        EXPORTING
-          is_key            = ls_e071k_str
-          is_request_header = ls_header
-          iv_collect_mode   = 'X'
-        CHANGING
-          ct_messages       = lt_messages
-        EXCEPTIONS
-          OTHERS            = 1.
-    ENDLOOP.
+    IF lr_e071k_str IS BOUND.
+      ASSIGN lr_e071k_str->* TO <lt_e071k_str>.
+      LOOP AT <lt_e071k_str> ASSIGNING <ls_e071k_str>.
+        CALL FUNCTION 'TR_REQ_CHECK_KEY_STR'
+          EXPORTING
+            is_key            = <ls_e071k_str>
+            is_request_header = ls_header
+            iv_collect_mode   = 'X'
+          CHANGING
+            ct_messages       = lt_messages
+          EXCEPTIONS
+            OTHERS            = 1.
+      ENDLOOP.
+    ENDIF.
 
     LOOP AT lt_messages INTO ls_message WHERE msgid = 'TR' AND msgno = '080'.
       MESSAGE ID ls_message-msgid TYPE 'E' NUMBER ls_message-msgno
