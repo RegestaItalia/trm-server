@@ -766,8 +766,11 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD reset_table_buffer.
-    DATA: lv_subrc   TYPE sy-subrc,
-          lv_message TYPE string.
+    DATA: lv_subrc     TYPE sy-subrc,
+          lv_missing   TYPE abap_bool,
+          lv_message   TYPE string,
+          lv_pufferung TYPE dd09l-pufferung,
+          lv_buff_id   TYPE i.
 
     IF tabname IS INITIAL.
       /atrm/cx_exception=>raise( iv_message = 'No table name' ).
@@ -784,19 +787,56 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
           EXCEPTIONS
             OTHERS  = 1.
         lv_subrc = sy-subrc.
+      CATCH cx_sy_dyn_call_illegal_func.
+        " SBUF_RESET_BUFFERED_TABLE doesn't exist on old releases (e.g. SAP_BASIS 700)
+        lv_missing = abap_true.
       CATCH cx_sy_dyn_call_error.
         lv_subrc = 1.
     ENDTRY.
-    IF lv_subrc = 0.
-      RETURN.
+
+    IF lv_missing = abap_false.
+      IF lv_subrc = 0.
+        RETURN.
+      ENDIF.
+      CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+        EXPORTING
+          tabname = tabname
+        EXCEPTIONS
+          OTHERS  = 1.
+      lv_subrc = sy-subrc.
+    ELSE.
+      " Old releases: SBUF_TBX_RESET with SYNC invalidates the table on this server and writes a
+      " synchronization record, so the other application servers invalidate it at their next
+      " buffer synchronization. Single record buffered tables (e.g. TDEVC, TADIR) live in their
+      " own buffer (1), generic and fully buffered tables in the generic buffer (0)
+      SELECT SINGLE pufferung FROM dd09l INTO lv_pufferung
+        WHERE tabname  = tabname
+          AND as4local = 'A'
+          AND as4vers  = '0000'.
+      IF sy-subrc <> 0 OR lv_pufferung IS INITIAL.
+        " not buffered: nothing to reset
+        RETURN.
+      ENDIF.
+      IF lv_pufferung = 'P'.
+        lv_buff_id = 1.
+      ELSE.
+        lv_buff_id = 0.
+      ENDIF.
+      TRY.
+          CALL FUNCTION 'SBUF_TBX_RESET'
+            EXPORTING
+              buff_id = lv_buff_id
+              sync    = 'X'
+              tabname = tabname
+            EXCEPTIONS
+              OTHERS  = 1.
+          lv_subrc = sy-subrc.
+        CATCH cx_sy_dyn_call_error.
+          lv_subrc = 1.
+      ENDTRY.
     ENDIF.
 
-    CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
-      EXPORTING
-        tabname = tabname
-      EXCEPTIONS
-        OTHERS  = 1.
-    IF sy-subrc <> 0.
+    IF lv_subrc <> 0.
       CONCATENATE 'Table buffer of' tabname 'could not be reset' INTO lv_message SEPARATED BY space.
       /atrm/cx_exception=>raise( iv_message = lv_message ).
     ENDIF.
