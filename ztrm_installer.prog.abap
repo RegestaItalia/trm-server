@@ -821,6 +821,8 @@ CLASS lcl_report DEFINITION.
       RETURNING VALUE(valid) TYPE flag.
     METHODS confirm_installation
       RETURNING VALUE(confirmed) TYPE flag.
+    METHODS confirm_server_dependency
+      RETURNING VALUE(confirmed) TYPE flag.
     METHODS confirm_transport_overwrite
       IMPORTING
         transport_request TYPE trkorr
@@ -1484,6 +1486,41 @@ CLASS lcl_report IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD confirm_server_dependency.
+    DATA: answer         TYPE c,
+          server_version TYPE string,
+          rest_version   TYPE string.
+
+    confirmed = 'X'.
+    IF p_rest <> 'X' OR p_srv = 'X'.
+      RETURN.
+    ENDIF.
+
+    CALL METHOD get_versions
+      IMPORTING
+        server = server_version
+        rest   = rest_version.
+    IF server_version IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+
+    CALL FUNCTION 'POPUP_TO_CONFIRM'
+      EXPORTING
+        titlebar              = 'Warning'
+        text_question         = 'trm-server is not installed, and it is a dependency of trm-rest: without it, trm-rest will not work properly. Do you want to continue?'
+        text_button_1         = 'Continue'
+        icon_button_1         = '@0V@'
+        text_button_2         = 'Cancel'
+        icon_button_2         = '@0W@'
+        default_button        = '2'
+        display_cancel_button = ' '
+      IMPORTING
+        answer                = answer.
+    IF answer <> '1'.
+      CLEAR confirmed.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD confirm_transport_overwrite.
     DATA: answer           TYPE c,
           existing_request TYPE trkorr,
@@ -1522,6 +1559,10 @@ CLASS lcl_report IMPLEMENTATION.
       ok_rest          TYPE flag.
 
     IF validate_installation( ) <> 'X'.
+      RETURN.
+    ENDIF.
+    IF confirm_server_dependency( ) <> 'X'.
+      write_log( 'Installation cancelled by user.' ).
       RETURN.
     ENDIF.
     IF p_srv = 'X'.
