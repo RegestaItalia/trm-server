@@ -159,6 +159,12 @@ CLASS /atrm/cl_utilities DEFINITION
     CLASS-METHODS reset_table_buffer
       IMPORTING tabname TYPE tabname
       RAISING   /atrm/cx_exception.
+"! Client the backend runs in, with its change and transport setting (SCC4)
+    "! @parameter client | Logon client
+    "! @parameter cccoractiv | T000-CCCORACTIV: 3 means no transports allowed
+    CLASS-METHODS get_client
+      EXPORTING client     TYPE mandt
+                cccoractiv TYPE cccoractiv.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
@@ -794,5 +800,11 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
       CONCATENATE 'Table buffer of' tabname 'could not be reset' INTO lv_message SEPARATED BY space.
       /atrm/cx_exception=>raise( iv_message = lv_message ).
     ENDIF.
+  ENDMETHOD.
+
+  METHOD get_client.
+    client = sy-mandt.
+    SELECT SINGLE cccoractiv FROM t000 INTO cccoractiv
+      WHERE mandt = sy-mandt.
   ENDMETHOD.
 ENDCLASS.

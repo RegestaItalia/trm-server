@@ -1080,6 +1080,40 @@
      </DOCUMENTATION>
     </item>
     <item>
+     <FUNCNAME>/ATRM/GET_CLIENT</FUNCNAME>
+     <REMOTE_CALL>R</REMOTE_CALL>
+     <SHORT_TEXT>TRM: logon client and its transport setting</SHORT_TEXT>
+     <EXPORT>
+      <RSEXP>
+       <PARAMETER>CLIENT</PARAMETER>
+       <TYP>MANDT</TYP>
+      </RSEXP>
+      <RSEXP>
+       <PARAMETER>CCCORACTIV</PARAMETER>
+       <TYP>CCCORACTIV</TYP>
+      </RSEXP>
+     </EXPORT>
+     <EXCEPTION>
+      <RSEXC>
+       <EXCEPTION>TRM_RFC_UNAUTHORIZED</EXCEPTION>
+      </RSEXC>
+     </EXCEPTION>
+     <DOCUMENTATION>
+      <RSFDO>
+       <PARAMETER>CLIENT</PARAMETER>
+       <KIND>P</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>CCCORACTIV</PARAMETER>
+       <KIND>P</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>TRM_RFC_UNAUTHORIZED</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+     </DOCUMENTATION>
+    </item>
+    <item>
      <FUNCNAME>/ATRM/GET_DEPENDENCIES</FUNCNAME>
      <REMOTE_CALL>R</REMOTE_CALL>
      <SHORT_TEXT>Get package dependencies (what-uses list)</SHORT_TEXT>

@@ -337,6 +337,9 @@ CLASS-METHODS call_tms
                 not_found_text TYPE string
       RETURNING VALUE(result)  TYPE ty_tp_result
       RAISING   /atrm/cx_exception.
+METHODS check_copy
+      IMPORTING trkorr TYPE trkorr
+      RAISING   /atrm/cx_exception.
 
     DATA: gv_trkorr TYPE trkorr,
           gt_e071   TYPE tyt_e071,
@@ -1080,6 +1083,7 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
     DATA lo_lock_error TYPE REF TO /atrm/cx_exception.
     enqueue( ).
     TRY.
+        check_copy( trkorr ).
         CALL FUNCTION 'TR_COPY_COMM'
           EXPORTING
             wi_dialog                = ' '
@@ -1961,5 +1965,95 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
         iv_reason  = /atrm/cx_exception=>c_reason-generic
       ).
     ENDIF.
+  ENDMETHOD.
+
+  METHOD check_copy.
+    "TR_COPY_COMM commits the copied entries before they're sorted, and sorting refuses client-specific
+    "entries in a client without transports (TR 080): run SAP's transport checks of the source entries
+    "against this transport first, so that a copy SAP would refuse adds nothing to it
+    DATA: ls_header    TYPE trwbo_request_header,
+          lt_e071      TYPE STANDARD TABLE OF e071,
+          lt_e071k     TYPE STANDARD TABLE OF e071k,
+          lt_e071k_str TYPE e071k_strtyp,
+          ls_e071      TYPE e071,
+          ls_e071k     TYPE e071k,
+          ls_e071k_str TYPE e071k_str,
+          lt_messages  TYPE ctsgerrmsgs,
+          ls_message   TYPE ctsgerrmsg,
+          lv_message   TYPE string.
+
+    ls_header-trkorr = gv_trkorr.
+    CALL FUNCTION 'TRINT_READ_REQUEST_HEADER'
+      EXPORTING
+        iv_read_e070  = 'X'
+        iv_read_e070c = 'X'
+      CHANGING
+        cs_request    = ls_header
+      EXCEPTIONS
+        OTHERS        = 1.
+    IF sy-subrc <> 0.
+      /atrm/cx_exception=>raise( ).
+    ENDIF.
+    ls_header-clients_filled = 'X'.
+
+    CALL FUNCTION 'TR_READ_COMM'
+      EXPORTING
+        wi_trkorr    = trkorr
+        wi_dialog    = ' '
+        wi_sel_e071  = 'X'
+        wi_sel_e071k = 'X'
+      IMPORTING
+        wt_e071k_str = lt_e071k_str
+      TABLES
+        wt_e071      = lt_e071
+        wt_e071k     = lt_e071k
+      EXCEPTIONS
+        OTHERS       = 1.
+    IF sy-subrc <> 0.
+      /atrm/cx_exception=>raise( ).
+    ENDIF.
+
+    "collect mode: only the refusal of client-specific entries matters here, the copy itself handles the rest
+    LOOP AT lt_e071 INTO ls_e071.
+      CALL FUNCTION 'TR_REQ_CHECK_OBJECT'
+        EXPORTING
+          is_object         = ls_e071
+          is_request_header = ls_header
+          iv_collect_mode   = 'X'
+          iv_dialog         = ' '
+        CHANGING
+          ct_messages       = lt_messages
+        EXCEPTIONS
+          OTHERS            = 1.
+    ENDLOOP.
+    LOOP AT lt_e071k INTO ls_e071k.
+      CALL FUNCTION 'TR_REQ_CHECK_KEY'
+        EXPORTING
+          is_key            = ls_e071k
+          is_request_header = ls_header
+          iv_collect_mode   = 'X'
+        CHANGING
+          ct_messages       = lt_messages
+        EXCEPTIONS
+          OTHERS            = 1.
+    ENDLOOP.
+    LOOP AT lt_e071k_str INTO ls_e071k_str.
+      CALL FUNCTION 'TR_REQ_CHECK_KEY_STR'
+        EXPORTING
+          is_key            = ls_e071k_str
+          is_request_header = ls_header
+          iv_collect_mode   = 'X'
+        CHANGING
+          ct_messages       = lt_messages
+        EXCEPTIONS
+          OTHERS            = 1.
+    ENDLOOP.
+
+    LOOP AT lt_messages INTO ls_message WHERE msgid = 'TR' AND msgno = '080'.
+      MESSAGE ID ls_message-msgid TYPE 'E' NUMBER ls_message-msgno
+        WITH ls_message-msgv1 ls_message-msgv2 ls_message-msgv3 ls_message-msgv4
+        INTO lv_message.
+      /atrm/cx_exception=>raise( ).
+    ENDLOOP.
   ENDMETHOD.
 ENDCLASS.
