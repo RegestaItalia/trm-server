@@ -4,8 +4,9 @@ CLASS /atrm/cl_pa_fiori_cache_clean DEFINITION
   CREATE PUBLIC .
 
   PUBLIC SECTION.
+    TYPE-POOLS abap.
 
-    CONSTANTS trm_pa TYPE flag VALUE 'X' ##NO_TEXT.
+    CONSTANTS trm_pa TYPE flag VALUE 'X'.                   "#EC NOTEXT
 
     TYPES: ty_ui5_repository_ui   TYPE c LENGTH 30.
 
@@ -36,16 +37,40 @@ CLASS /atrm/cl_pa_fiori_cache_clean IMPLEMENTATION.
   METHOD execute.
     DATA: lt_seltab    TYPE rsparams_tt,
           ls_selection LIKE LINE OF lt_seltab,
-          ls_message   LIKE LINE OF messages.
+          ls_message   LIKE LINE OF messages,
+          lr_deleted   TYPE REF TO data,
+          lv_deleted   TYPE i,
+          lv_count     TYPE c LENGTH 10,
+          lv_text      TYPE string,
+          root         TYPE REF TO cx_root.
+    FIELD-SYMBOLS <lt_deleted> TYPE ANY TABLE.
 
-    CLEAR lt_seltab.
-    submit(
-      EXPORTING
-        report    = '/UI2/DELETE_CACHE_AFTER_IMP'
-        selection = lt_seltab
-      CHANGING
-        messages  = messages
-    ).
+    " Same work as report /UI2/DELETE_CACHE_AFTER_IMP, which can't be submitted
+    " here: it asks for confirmation with POPUP_TO_CONFIRM, and a popup in an
+    " RFC session dumps with DYNPRO_SEND_IN_BACKGROUND
+    TRY.
+        CREATE DATA lr_deleted TYPE ('\CLASS=/UI2/CL_CACHE_HANDLER\TYPE=TY_T_CACHE_KEY').
+        ASSIGN lr_deleted->* TO <lt_deleted>.
+        CALL METHOD ('/UI2/CL_CACHE_HANDLER')=>('API_DELETE_FROM_CACHE')
+          EXPORTING
+            iv_all_clients = abap_true
+          RECEIVING
+            rt_deleted_key = <lt_deleted>.
+        lv_deleted = lines( <lt_deleted> ).
+        lv_count = lv_deleted.
+        CONDENSE lv_count.
+        CONCATENATE 'Deleted' lv_count 'UI2 cache entries' INTO lv_text SEPARATED BY space.
+        CLEAR ls_message.
+        cl_message_helper=>set_msg_vars_for_clike( lv_text ).
+        MOVE-CORRESPONDING sy TO ls_message.
+        ls_message-msgty = 'S'.
+        APPEND ls_message TO messages.
+      CATCH cx_root INTO root.
+        /atrm/cx_exception=>raise(
+          io_root    = root
+          iv_reason  = /atrm/cx_exception=>c_reason-pa_dynamic
+        ).
+    ENDTRY.
 
     CLEAR lt_seltab.
     CLEAR ls_selection.
