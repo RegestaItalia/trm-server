@@ -4,7 +4,7 @@ CLASS /atrm/cl_package DEFINITION
   CREATE PUBLIC .
 
   PUBLIC SECTION.
-    TYPE-POOLS abap.
+    TYPE-POOLS: abap, trwbo.
 
     METHODS constructor
       IMPORTING devclass TYPE devclass.
