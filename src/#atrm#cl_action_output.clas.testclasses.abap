@@ -7,11 +7,18 @@ CLASS ltcl_action_output DEFINITION FINAL FOR TESTING
     METHODS split_keeps_spaces FOR TESTING.
     METHODS split_without_spaces FOR TESTING.
     METHODS split_full_text FOR TESTING.
+    METHODS wrap_short_text FOR TESTING.
+    METHODS wrap_empty_text FOR TESTING.
+    METHODS wrap_at_space FOR TESTING.
+    METHODS wrap_without_space FOR TESTING.
     METHODS retention_default FOR TESTING.
     METHODS retention_value FOR TESTING.
     METHODS retention_capped FOR TESTING.
     METHODS msg_from_error_line FOR TESTING.
     METHODS msg_from_debug_continuation FOR TESTING.
+    METHODS repeat_100
+      IMPORTING iv_char        TYPE c
+      RETURNING VALUE(rv_text) TYPE string.
 ENDCLASS.
 
 
@@ -55,6 +62,59 @@ CLASS ltcl_action_output IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv1 exp = lv_text(50) ).
     cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv2 exp = lv_text+50(50) ).
     cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv4 exp = lv_text+150(50) ).
+  ENDMETHOD.
+
+  METHOD wrap_short_text.
+    DATA lt_texts TYPE /atrm/cl_action_output=>ty_texts.
+    lt_texts = /atrm/cl_action_output=>wrap_text( 'Installing package' ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 1 ).
+    cl_abap_unit_assert=>assert_table_contains( line = `Installing package` table = lt_texts ).
+  ENDMETHOD.
+
+  METHOD wrap_empty_text.
+    DATA lt_texts TYPE /atrm/cl_action_output=>ty_texts.
+    lt_texts = /atrm/cl_action_output=>wrap_text( '' ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 1 ).
+  ENDMETHOD.
+
+  METHOD wrap_at_space.
+    DATA: lt_texts TYPE /atrm/cl_action_output=>ty_texts,
+          lv_a     TYPE string,
+          lv_b     TYPE string,
+          lv_text  TYPE string,
+          lv_line  TYPE string.
+    " 100 + space + 50 characters: the space ends the first line.
+    lv_a = repeat_100( 'a' ).
+    lv_b = repeat_100( 'b' ).
+    lv_b = lv_b(50).
+    CONCATENATE lv_a lv_b INTO lv_text SEPARATED BY space.
+    lt_texts = /atrm/cl_action_output=>wrap_text( lv_text ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 2 ).
+    READ TABLE lt_texts INTO lv_line INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = lv_line exp = lv_a ).
+    READ TABLE lt_texts INTO lv_line INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = lv_line exp = lv_b ).
+  ENDMETHOD.
+
+  METHOD wrap_without_space.
+    DATA: lt_texts TYPE /atrm/cl_action_output=>ty_texts,
+          lv_text  TYPE string,
+          lv_line  TYPE string.
+    " 200 characters without spaces: cut after 128.
+    lv_text = repeat_100( 'x' ).
+    CONCATENATE lv_text lv_text INTO lv_text.
+    lt_texts = /atrm/cl_action_output=>wrap_text( lv_text ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 2 ).
+    READ TABLE lt_texts INTO lv_line INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = strlen( lv_line ) exp = 128 ).
+    READ TABLE lt_texts INTO lv_line INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = strlen( lv_line ) exp = 72 ).
+  ENDMETHOD.
+
+  METHOD repeat_100.
+    DO 100 TIMES.
+      CONCATENATE rv_text iv_char INTO rv_text.
+    ENDDO.
   ENDMETHOD.
 
   METHOD retention_default.

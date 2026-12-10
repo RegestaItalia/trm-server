@@ -372,6 +372,7 @@ FORM display_full_log USING iv_lognumber TYPE balognr.
         lt_handles    TYPE bal_t_logh,
         lv_handle     TYPE balloghndl,
         ls_profile    TYPE bal_s_prof.
+  FIELD-SYMBOLS <ls_fcat> TYPE bal_s_fcat.
 
   AUTHORITY-CHECK OBJECT 'S_APPL_LOG'
     ID 'ACTVT' FIELD '03'
@@ -401,6 +402,10 @@ FORM display_full_log USING iv_lognumber TYPE balognr.
   " Layouts of the message list are saved for this report.
   ls_profile-disvariant-report = sy-repid.
   ls_profile-disvariant-handle = 'LOG'.
+  " The message column shows as many characters as a message holds.
+  LOOP AT ls_profile-mess_fcat ASSIGNING <ls_fcat> WHERE ref_field = 'T_MSG'.
+    <ls_fcat>-outputlen = /atrm/cl_action_output=>c_max_msg_length.
+  ENDLOOP.
   CALL FUNCTION 'BAL_DSP_LOG_DISPLAY'
     EXPORTING
       i_s_display_profile = ls_profile

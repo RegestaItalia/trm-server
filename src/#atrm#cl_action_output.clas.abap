@@ -11,6 +11,7 @@ CLASS /atrm/cl_action_output DEFINITION
              msgv3 TYPE symsgv,
              msgv4 TYPE symsgv,
            END OF ty_parts.
+    TYPES ty_texts TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
     CONSTANTS:
       " Application log (SLG1) object and subobject of the full output of TRM actions.
       c_object           TYPE balobj_d VALUE '/ATRM/LOG',
@@ -18,7 +19,9 @@ CLASS /atrm/cl_action_output DEFINITION
       " TVARVC parameter with the days a full output is kept.
       c_retention_param  TYPE rvari_vnam VALUE '/ATRM/LOG_RETENTION_DAYS',
       c_default_retention TYPE i VALUE 7,
-      c_max_retention    TYPE i VALUE 3650.
+      c_max_retention    TYPE i VALUE 3650,
+      " Characters of a message the log display (an ALV grid) can show.
+      c_max_msg_length   TYPE i VALUE 128.
     "! Appends lines to the full output of a TRM action: an application log with the action ID as external
     "! number, created at the first call, deleted after the retention days. Expired outputs are deleted.
     CLASS-METHODS add_lines
@@ -44,6 +47,11 @@ CLASS /atrm/cl_action_output DEFINITION
     CLASS-METHODS split_text
       IMPORTING iv_text         TYPE clike
       RETURNING VALUE(rs_parts) TYPE ty_parts.
+    "! Wraps a text into lines the log display shows whole: at the last space of a line when there's
+    "! one in its second half, else after 128 characters. An empty text is one empty line.
+    CLASS-METHODS wrap_text
+      IMPORTING iv_text         TYPE clike
+      RETURNING VALUE(rt_texts) TYPE ty_texts.
   PRIVATE SECTION.
     CLASS-METHODS ensure_object.
     CLASS-METHODS purge_expired.
@@ -147,6 +155,45 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
     IF lv_len > 150.
       rs_parts-msgv4 = lv_rest+150.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD wrap_text.
+    CONSTANTS lc_min_break TYPE i VALUE 64.
+    DATA: lv_rest TYPE string,
+          lv_part TYPE string,
+          lv_len  TYPE i,
+          lv_cut  TYPE i,
+          lv_next TYPE i,
+          lv_char TYPE c LENGTH 1.
+
+    lv_rest = iv_text.
+    DO.
+      lv_len = strlen( lv_rest ).
+      IF lv_len <= c_max_msg_length.
+        IF lv_rest IS NOT INITIAL OR rt_texts IS INITIAL.
+          APPEND lv_rest TO rt_texts.
+        ENDIF.
+        EXIT.
+      ENDIF.
+      " The last space that keeps at least half a line on this one.
+      lv_cut = c_max_msg_length.
+      WHILE lv_cut > lc_min_break.
+        lv_char = lv_rest+lv_cut(1).
+        IF lv_char = space.
+          EXIT.
+        ENDIF.
+        lv_cut = lv_cut - 1.
+      ENDWHILE.
+      IF lv_cut > lc_min_break.
+        lv_part = lv_rest(lv_cut).
+        lv_next = lv_cut + 1.
+      ELSE.
+        lv_part = lv_rest(c_max_msg_length).
+        lv_next = c_max_msg_length.
+      ENDIF.
+      APPEND lv_part TO rt_texts.
+      lv_rest = lv_rest+lv_next.
+    ENDDO.
   ENDMETHOD.
 
   METHOD to_msg.
@@ -261,6 +308,10 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
           lt_lognumbers TYPE bal_t_logn,
           lv_lognumber  TYPE balognr,
           lv_action_id  TYPE /atrm/log_action_id,
+          ls_part       TYPE /atrm/log_out,
+          lt_texts      TYPE ty_texts,
+          lv_text       TYPE string,
+          lv_full       TYPE abap_bool,
           lo_error      TYPE REF TO /atrm/cx_exception,
           lo_root       TYPE REF TO cx_root.
 
@@ -323,20 +374,33 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
         ENDIF.
 
         LOOP AT it_lines INTO ls_line.
-          ls_msg = to_msg( ls_line ).
-          CALL FUNCTION 'BAL_LOG_MSG_ADD'
-            EXPORTING
-              i_log_handle = lv_handle
-              i_s_msg      = ls_msg
-            EXCEPTIONS
-              log_is_full  = 1
-              OTHERS       = 2.
-          IF sy-subrc = 1.
+          " A line longer than the display shows goes on in continuation messages.
+          lt_texts = wrap_text( ls_line-text ).
+          LOOP AT lt_texts INTO lv_text.
+            ls_part = ls_line.
+            ls_part-text = lv_text.
+            IF sy-tabix > 1.
+              ls_part-cont = abap_true.
+            ENDIF.
+            ls_msg = to_msg( ls_part ).
+            CALL FUNCTION 'BAL_LOG_MSG_ADD'
+              EXPORTING
+                i_log_handle = lv_handle
+                i_s_msg      = ls_msg
+              EXCEPTIONS
+                log_is_full  = 1
+                OTHERS       = 2.
+            IF sy-subrc = 1.
+              lv_full = abap_true.
+              EXIT.
+            ELSEIF sy-subrc <> 0.
+              /atrm/cx_exception=>raise(
+                iv_reason = /atrm/cx_exception=>c_reason-generic
+                iv_message = 'Could not add a line to the TRM action output log' ).
+            ENDIF.
+          ENDLOOP.
+          IF lv_full = abap_true.
             EXIT.
-          ELSEIF sy-subrc <> 0.
-            /atrm/cx_exception=>raise(
-              iv_reason = /atrm/cx_exception=>c_reason-generic
-              iv_message = 'Could not add a line to the TRM action output log' ).
           ENDIF.
         ENDLOOP.
 
