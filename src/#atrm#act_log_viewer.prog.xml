@@ -305,6 +305,18 @@
       </item>
       <item>
        <ID>I</ID>
+       <KEY>E03</KEY>
+       <ENTRY>Keine Berechtigung für das Gesamtprotokoll (S_APPL_LOG)</ENTRY>
+       <LENGTH>60</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
+       <KEY>E04</KEY>
+       <ENTRY>Das Gesamtprotokoll existiert nicht mehr</ENTRY>
+       <LENGTH>40</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
        <KEY>H01</KEY>
        <ENTRY>Sitzung / Aktion / Transport / Ereignis</ENTRY>
        <LENGTH>60</LENGTH>
@@ -325,6 +337,12 @@
        <ID>I</ID>
        <KEY>L02</KEY>
        <ENTRY>Import-Monitor</ENTRY>
+       <LENGTH>20</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
+       <KEY>L03</KEY>
+       <ENTRY>Gesamtprotokoll</ENTRY>
        <LENGTH>20</LENGTH>
       </item>
       <item>
@@ -531,6 +549,18 @@
       </item>
       <item>
        <ID>I</ID>
+       <KEY>E03</KEY>
+       <ENTRY>Non autorisé à afficher le journal complet (S_APPL_LOG)</ENTRY>
+       <LENGTH>60</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
+       <KEY>E04</KEY>
+       <ENTRY>Le journal complet n&apos;existe plus</ENTRY>
+       <LENGTH>40</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
        <KEY>H01</KEY>
        <ENTRY>Session / action / transport / événement</ENTRY>
        <LENGTH>60</LENGTH>
@@ -551,6 +581,12 @@
        <ID>I</ID>
        <KEY>L02</KEY>
        <ENTRY>Moniteur d&apos;import</ENTRY>
+       <LENGTH>20</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
+       <KEY>L03</KEY>
+       <ENTRY>Journal complet</ENTRY>
        <LENGTH>20</LENGTH>
       </item>
       <item>
@@ -757,6 +793,18 @@
       </item>
       <item>
        <ID>I</ID>
+       <KEY>E03</KEY>
+       <ENTRY>Non autorizzato a visualizzare il log completo (S_APPL_LOG)</ENTRY>
+       <LENGTH>60</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
+       <KEY>E04</KEY>
+       <ENTRY>Il log completo non esiste più</ENTRY>
+       <LENGTH>40</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
        <KEY>H01</KEY>
        <ENTRY>Sessione / azione / trasporto / evento</ENTRY>
        <LENGTH>60</LENGTH>
@@ -777,6 +825,12 @@
        <ID>I</ID>
        <KEY>L02</KEY>
        <ENTRY>Monitor di import</ENTRY>
+       <LENGTH>20</LENGTH>
+      </item>
+      <item>
+       <ID>I</ID>
+       <KEY>L03</KEY>
+       <ENTRY>Log completo</ENTRY>
        <LENGTH>20</LENGTH>
       </item>
       <item>

@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Paketintegrität</DDTEXT>
+     <REPTEXT>Integrität</REPTEXT>
+     <SCRTEXT_S>Integr.</SCRTEXT_S>
+     <SCRTEXT_M>Integrität</SCRTEXT_M>
+     <SCRTEXT_L>Integrität</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Intégrité du paquet TRM</DDTEXT>
+     <REPTEXT>Intégrité</REPTEXT>
+     <SCRTEXT_S>Intégr.</SCRTEXT_S>
+     <SCRTEXT_M>Intégrité</SCRTEXT_M>
+     <SCRTEXT_L>Intégrité</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Integrità pacchetto TRM</DDTEXT>
+     <REPTEXT>Integrità</REPTEXT>
+     <SCRTEXT_S>Integr.</SCRTEXT_S>
+     <SCRTEXT_M>Integrità</SCRTEXT_M>
+     <SCRTEXT_L>Integrità</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

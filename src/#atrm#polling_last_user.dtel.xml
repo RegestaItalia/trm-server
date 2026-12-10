@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>Polling: Benutzer der letzten Änderung</DDTEXT>
+     <REPTEXT>Letzter Änderer</REPTEXT>
+     <SCRTEXT_S>Änderer</SCRTEXT_S>
+     <SCRTEXT_M>Letzter Änderer</SCRTEXT_M>
+     <SCRTEXT_L>Benutzer der letzten Änderung</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Polling : utilisateur de dernière mise à jour</DDTEXT>
+     <REPTEXT>Util. dernière MAJ</REPTEXT>
+     <SCRTEXT_S>Util. MAJ</SCRTEXT_S>
+     <SCRTEXT_M>Util. dernière MAJ</SCRTEXT_M>
+     <SCRTEXT_L>Utilisateur de dernière mise à jour</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Polling: utente ultimo aggiornamento</DDTEXT>
+     <REPTEXT>Utente ultimo agg.</REPTEXT>
+     <SCRTEXT_S>Utente</SCRTEXT_S>
+     <SCRTEXT_M>Utente ultimo agg.</SCRTEXT_M>
+     <SCRTEXT_L>Utente ultimo aggiornamento</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

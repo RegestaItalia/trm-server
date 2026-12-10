@@ -187,8 +187,10 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
     " The log object is registered here, not shipped: an APLO object can't be imported on every release.
     DATA: ls_balobj  TYPE balobj,
           ls_balobjt TYPE balobjt,
+          lt_balobjt TYPE STANDARD TABLE OF balobjt,
           ls_balsub  TYPE balsub,
-          ls_balsubt TYPE balsubt.
+          ls_balsubt TYPE balsubt,
+          lt_balsubt TYPE STANDARD TABLE OF balsubt.
     SELECT SINGLE * FROM balsub INTO ls_balsub
       WHERE object = c_object AND subobject = c_subobject.
     IF sy-subrc = 0.
@@ -197,19 +199,37 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
     CLEAR ls_balobj.
     ls_balobj-object = c_object.
     INSERT balobj FROM ls_balobj.                       "#EC CI_SUBRC
-    ls_balobjt-spras = 'E'.
+    " The object name is the same in every language.
     ls_balobjt-object = c_object.
     ls_balobjt-objtxt = 'TRM (Transport Request Manager)'.  "#EC NOTEXT
-    INSERT balobjt FROM ls_balobjt.                     "#EC CI_SUBRC
+    ls_balobjt-spras = 'E'.
+    APPEND ls_balobjt TO lt_balobjt.
+    ls_balobjt-spras = 'D'.
+    APPEND ls_balobjt TO lt_balobjt.
+    ls_balobjt-spras = 'F'.
+    APPEND ls_balobjt TO lt_balobjt.
+    ls_balobjt-spras = 'I'.
+    APPEND ls_balobjt TO lt_balobjt.
+    INSERT balobjt FROM TABLE lt_balobjt ACCEPTING DUPLICATE KEYS.
     CLEAR ls_balsub.
     ls_balsub-object = c_object.
     ls_balsub-subobject = c_subobject.
     INSERT balsub FROM ls_balsub.                       "#EC CI_SUBRC
-    ls_balsubt-spras = 'E'.
     ls_balsubt-object = c_object.
     ls_balsubt-subobject = c_subobject.
+    ls_balsubt-spras = 'E'.
     ls_balsubt-subobjtxt = 'TRM action output'.           "#EC NOTEXT
-    INSERT balsubt FROM ls_balsubt.                     "#EC CI_SUBRC
+    APPEND ls_balsubt TO lt_balsubt.
+    ls_balsubt-spras = 'D'.
+    ls_balsubt-subobjtxt = 'TRM-Aktionsausgabe'.          "#EC NOTEXT
+    APPEND ls_balsubt TO lt_balsubt.
+    ls_balsubt-spras = 'F'.
+    ls_balsubt-subobjtxt = 'Sortie des actions TRM'.      "#EC NOTEXT
+    APPEND ls_balsubt TO lt_balsubt.
+    ls_balsubt-spras = 'I'.
+    ls_balsubt-subobjtxt = 'Output delle azioni TRM'.     "#EC NOTEXT
+    APPEND ls_balsubt TO lt_balsubt.
+    INSERT balsubt FROM TABLE lt_balsubt ACCEPTING DUPLICATE KEYS.
   ENDMETHOD.
 
   METHOD purge_expired.

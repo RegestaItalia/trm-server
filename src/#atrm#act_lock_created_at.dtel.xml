@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Aktionssperre: Erstellungszeitpunkt</DDTEXT>
+     <REPTEXT>Erstellt</REPTEXT>
+     <SCRTEXT_S>Erst.</SCRTEXT_S>
+     <SCRTEXT_M>Erstellt</SCRTEXT_M>
+     <SCRTEXT_L>Sperre erstellt</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Verrou d&apos;action TRM : date de création</DDTEXT>
+     <REPTEXT>Créé le</REPTEXT>
+     <SCRTEXT_S>Créé</SCRTEXT_S>
+     <SCRTEXT_M>Créé le</SCRTEXT_M>
+     <SCRTEXT_L>Création du verrou</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Blocco azione TRM: momento di creazione</DDTEXT>
+     <REPTEXT>Creato il</REPTEXT>
+     <SCRTEXT_S>Creato</SCRTEXT_S>
+     <SCRTEXT_M>Creato il</SCRTEXT_M>
+     <SCRTEXT_L>Creazione blocco</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

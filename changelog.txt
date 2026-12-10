@@ -12,6 +12,7 @@ Legend
 -------------------
 + action output api (/atrm/log_action_output): the full log of a trm action, in the application log (slg1, object /atrm/log, subobject action, external number = action id), registered on first use; kept 7 days, or the days of tvarvc parameter /atrm/log_retention_days; expired logs are deleted on save, without sbal_delete
 + action log viewer (/atrm/log): full log of an action (needs s_appl_log display for /atrm/log)
++ german, french and italian texts of every data element, the action log viewer and the action output log object
 + reset table buffer api (/atrm/reset_table_buffer): invalidates a buffered table on every application server, falling back to the current one
 + http base url api (/atrm/get_http_base_url)
 ! enho dependencies (r3tr objects, sub-object roots, enhanced function modules)
