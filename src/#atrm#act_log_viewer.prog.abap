@@ -12,21 +12,25 @@ TYPES: BEGIN OF ty_out,
          source   TYPE c LENGTH 3,
          contents TYPE c LENGTH 20,
          monitor  TYPE c LENGTH 20,
+         full_log TYPE c LENGTH 20,
          detail   TYPE c LENGTH 80,
        END OF ty_out.
 TYPES tyt_out TYPE STANDARD TABLE OF ty_out WITH DEFAULT KEY.
 
-" What a node's links open: the transport contents, the import monitor (of one tp run, when known).
+" What a node's links open: the transport contents, the import monitor (of one tp run, when known),
+" the full output of an action.
 TYPES: BEGIN OF ty_node_target,
          node_key   TYPE salv_de_node_key,
          trkorr     TYPE trkorr,
          exists     TYPE abap_bool,
          system     TYPE tmssysnam,
          tpstat_key TYPE trtptstamp,
+         lognumber  TYPE balognr,
        END OF ty_node_target.
 
 CONSTANTS: gc_col_contents TYPE lvc_fname VALUE 'CONTENTS',
-           gc_col_monitor  TYPE lvc_fname VALUE 'MONITOR'.
+           gc_col_monitor  TYPE lvc_fname VALUE 'MONITOR',
+           gc_col_full_log TYPE lvc_fname VALUE 'FULL_LOG'.
 
 DATA: gs_action       TYPE /atrm/log_act,
       gv_date         TYPE sydatum,
@@ -96,6 +100,9 @@ CLASS lcl_events IMPLEMENTATION.
     ENDIF.
     CASE iv_columnname.
       WHEN gc_col_contents.
+        IF ls_target-trkorr IS INITIAL.
+          RETURN.
+        ENDIF.
         IF ls_target-exists = abap_false.
           MESSAGE s000(0k) WITH 'Transport'(m01) ls_target-trkorr 'no longer exists'(m02) DISPLAY LIKE 'W'.
           RETURN.
@@ -108,6 +115,8 @@ CLASS lcl_events IMPLEMENTATION.
           EXPORTING
             iv_system   = ls_target-system
             iv_tpstatid = ls_target-tpstat_key.
+      WHEN gc_col_full_log.
+        PERFORM display_full_log USING ls_target-lognumber.
     ENDCASE.
   ENDMETHOD.
 ENDCLASS.
@@ -236,6 +245,12 @@ FORM add_links USING iv_node_key TYPE salv_de_node_key
         lv_icon = icon_history.
         lo_item->set_icon( lv_icon ).
       ENDIF.
+      IF is_out-full_log IS NOT INITIAL.
+        lo_item = lo_node->get_item( gc_col_full_log ).
+        lo_item->set_type( if_salv_c_item_type=>link ).
+        lv_icon = icon_protocol.
+        lo_item->set_icon( lv_icon ).
+      ENDIF.
     CATCH cx_salv_msg.                                  "#EC NO_HANDLER
   ENDTRY.
 ENDFORM.
@@ -246,6 +261,7 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
         ls_transport TYPE /atrm/cl_action_log_reader=>ty_transport,
         ls_event     TYPE /atrm/cl_action_log_reader=>ty_event,
         ls_target    TYPE ty_node_target,
+        lv_lognumber TYPE balognr,
         lv_text      TYPE string,
         lv_ended     TYPE ty_out-at,
         lv_icon      TYPE salv_de_tree_image,
@@ -261,6 +277,11 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
     PERFORM format_ts USING is_action-ended_at CHANGING lv_ended.
     CONCATENATE 'Ended'(t01) lv_ended INTO ls_out-detail SEPARATED BY space.
   ENDIF.
+  " The full output of an action is kept for a few days, under the action that started the session's work.
+  lv_lognumber = /atrm/cl_action_output=>get_lognumber( is_action-action_id ).
+  IF lv_lognumber IS NOT INITIAL.
+    ls_out-full_log = 'Full log'(l03).
+  ENDIF.
   lv_text = is_action-action_name.
   IF is_action-package_name IS NOT INITIAL.
     CONCATENATE lv_text is_action-package_name INTO lv_text SEPARATED BY space.
@@ -269,6 +290,11 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
     CONCATENATE lv_text is_action-version INTO lv_text SEPARATED BY space.
   ENDIF.
   PERFORM add_node USING iv_parent ls_out lv_text lv_icon CHANGING lv_action.
+  IF lv_lognumber IS NOT INITIAL.
+    CLEAR ls_target.
+    ls_target-lognumber = lv_lognumber.
+    PERFORM add_links USING lv_action ls_out ls_target.
+  ENDIF.
 
   LOOP AT gt_transports INTO ls_transport WHERE action_id = is_action-action_id.
     CLEAR ls_out.
@@ -340,6 +366,61 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
   ENDLOOP.
 ENDFORM.
 
+" Shows the full output of an action (application log, transaction SLG1).
+FORM display_full_log USING iv_lognumber TYPE balognr.
+  DATA: lt_lognumbers TYPE bal_t_logn,
+        lt_handles    TYPE bal_t_logh,
+        lv_handle     TYPE balloghndl,
+        ls_profile    TYPE bal_s_prof.
+
+  AUTHORITY-CHECK OBJECT 'S_APPL_LOG'
+    ID 'ACTVT' FIELD '03'
+    ID 'ALG_OBJECT' FIELD /atrm/cl_action_output=>c_object
+    ID 'ALG_SUBOBJ' FIELD /atrm/cl_action_output=>c_subobject.
+  IF sy-subrc <> 0.
+    MESSAGE 'Not authorized to display the full log (S_APPL_LOG)'(e03) TYPE 'S' DISPLAY LIKE 'E'.
+    RETURN.
+  ENDIF.
+
+  APPEND iv_lognumber TO lt_lognumbers.
+  CALL FUNCTION 'BAL_DB_LOAD'
+    EXPORTING
+      i_t_lognumber  = lt_lognumbers
+    IMPORTING
+      e_t_log_handle = lt_handles
+    EXCEPTIONS
+      OTHERS         = 1.
+  IF sy-subrc <> 0 OR lt_handles IS INITIAL.
+    MESSAGE 'The full log no longer exists'(e04) TYPE 'S' DISPLAY LIKE 'W'.
+    RETURN.
+  ENDIF.
+
+  CALL FUNCTION 'BAL_DSP_PROFILE_SINGLE_LOG_GET'
+    IMPORTING
+      e_s_display_profile = ls_profile.
+  " Layouts of the message list are saved for this report.
+  ls_profile-disvariant-report = sy-repid.
+  ls_profile-disvariant-handle = 'LOG'.
+  CALL FUNCTION 'BAL_DSP_LOG_DISPLAY'
+    EXPORTING
+      i_s_display_profile = ls_profile
+      i_t_log_handle      = lt_handles
+    EXCEPTIONS
+      OTHERS              = 1.
+  IF sy-subrc <> 0.
+    MESSAGE ID sy-msgid TYPE 'S' NUMBER sy-msgno
+      WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4 DISPLAY LIKE 'E'.
+  ENDIF.
+
+  LOOP AT lt_handles INTO lv_handle.
+    CALL FUNCTION 'BAL_LOG_REFRESH'
+      EXPORTING
+        i_log_handle = lv_handle
+      EXCEPTIONS
+        OTHERS       = 1.                               "#EC CI_SUBRC
+  ENDLOOP.
+ENDFORM.
+
 FORM display_tree.
   TYPES: BEGIN OF ty_session,
            session_id TYPE /atrm/log_session_id,
@@ -402,6 +483,7 @@ FORM display_tree.
   PERFORM set_column_texts USING lo_columns 'SOURCE' 'Source'(c04) 'Source'(c04) 10.
   PERFORM set_column_texts USING lo_columns gc_col_contents 'Contents'(l01) 'Contents'(l01) 16.
   PERFORM set_column_texts USING lo_columns gc_col_monitor 'Import monitor'(l02) 'Monitor'(c06) 22.
+  PERFORM set_column_texts USING lo_columns gc_col_full_log 'Full log'(l03) 'Full log'(l03) 14.
   PERFORM set_column_texts USING lo_columns 'DETAIL' 'Details'(c05) 'Details'(c05) 60.
 
   LOOP AT lt_sessions INTO ls_session.

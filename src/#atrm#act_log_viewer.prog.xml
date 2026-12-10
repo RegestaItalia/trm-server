@@ -61,6 +61,18 @@
     </item>
     <item>
      <ID>I</ID>
+     <KEY>E03</KEY>
+     <ENTRY>Not authorized to display the full log (S_APPL_LOG)</ENTRY>
+     <LENGTH>60</LENGTH>
+    </item>
+    <item>
+     <ID>I</ID>
+     <KEY>E04</KEY>
+     <ENTRY>The full log no longer exists</ENTRY>
+     <LENGTH>40</LENGTH>
+    </item>
+    <item>
+     <ID>I</ID>
      <KEY>H01</KEY>
      <ENTRY>Session / action / transport / event</ENTRY>
      <LENGTH>60</LENGTH>
@@ -81,6 +93,12 @@
      <ID>I</ID>
      <KEY>L02</KEY>
      <ENTRY>Import monitor</ENTRY>
+     <LENGTH>20</LENGTH>
+    </item>
+    <item>
+     <ID>I</ID>
+     <KEY>L03</KEY>
+     <ENTRY>Full log</ENTRY>
      <LENGTH>20</LENGTH>
     </item>
     <item>
