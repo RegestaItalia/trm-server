@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Transportrolle</DDTEXT>
+     <REPTEXT>Rolle</REPTEXT>
+     <SCRTEXT_S>Rolle</SCRTEXT_S>
+     <SCRTEXT_M>Transportrolle</SCRTEXT_M>
+     <SCRTEXT_L>TRM-Transportrolle</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Rôle du transport TRM</DDTEXT>
+     <REPTEXT>Rôle</REPTEXT>
+     <SCRTEXT_S>Rôle</SCRTEXT_S>
+     <SCRTEXT_M>Rôle transport</SCRTEXT_M>
+     <SCRTEXT_L>Rôle du transport TRM</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Ruolo trasporto TRM</DDTEXT>
+     <REPTEXT>Ruolo</REPTEXT>
+     <SCRTEXT_S>Ruolo</SCRTEXT_S>
+     <SCRTEXT_M>Ruolo trasporto</SCRTEXT_M>
+     <SCRTEXT_L>Ruolo trasporto TRM</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

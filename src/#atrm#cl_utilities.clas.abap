@@ -4,6 +4,7 @@ CLASS /atrm/cl_utilities DEFINITION
   CREATE PUBLIC .
 
   PUBLIC SECTION.
+    TYPE-POOLS abap.
 
     TYPES: tyt_ko100       TYPE STANDARD TABLE OF ko100 WITH DEFAULT KEY,
            tyt_tadir       TYPE STANDARD TABLE OF tadir WITH DEFAULT KEY,
@@ -142,6 +143,29 @@ CLASS /atrm/cl_utilities DEFINITION
       IMPORTING rfcdest     TYPE rfcdest DEFAULT 'NONE'
       RETURNING VALUE(dest) TYPE sysysid
       RAISING   /atrm/cx_exception.
+    "! Get the HTTP(S) URL of this system's ICF server (protocol://host:port[/service]),
+    "! determined the same way as SICF "Test Service"
+    "! @parameter service  | (Optional) ICF service path (e.g. /ztrmserver): appended to the URL,
+    "!                       its logon settings decide HTTP or HTTPS
+    "! @parameter base_url | URL, e.g. https://myhost.domain.com:44300/ztrmserver (no service: https://myhost.domain.com:44300)
+    CLASS-METHODS get_http_base_url
+      IMPORTING service         TYPE string OPTIONAL
+      RETURNING VALUE(base_url) TYPE string
+      RAISING   /atrm/cx_exception.
+    "! Invalidate the table buffer of a table on every application server: the next reads go to the
+    "! database. tp writes the imported rows outside the application server, so buffered reads
+    "! (e.g. the package API and the transport checks reading TDEVC and TADIR) can still return
+    "! the state before an import until the next buffer synchronization
+    "! @parameter tabname | Buffered table
+    CLASS-METHODS reset_table_buffer
+      IMPORTING tabname TYPE tabname
+      RAISING   /atrm/cx_exception.
+"! Client the backend runs in, with its change and transport setting (SCC4)
+    "! @parameter client | Logon client
+    "! @parameter cccoractiv | T000-CCCORACTIV: 3 means no transports allowed
+    CLASS-METHODS get_client
+      EXPORTING client     TYPE mandt
+                cccoractiv TYPE cccoractiv.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
@@ -462,46 +486,51 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_objs_locks.
-    TYPES: BEGIN OF ty_aux,
-             pgmid    TYPE e071-pgmid,
-             object   TYPE e071-object,
-             obj_name TYPE e071-obj_name,
-             trkorr   TYPE e070-trkorr,
-             strkorr  TYPE e070-strkorr,
-           END OF ty_aux.
-    DATA: ls_object      LIKE LINE OF objects,
-          lt_objects_aux TYPE STANDARD TABLE OF ty_aux,
-          lt_result_aux  TYPE STANDARD TABLE OF ty_aux,
-          ls_result_aux  LIKE LINE OF lt_result_aux.
-    FIELD-SYMBOLS: <fs_object_aux> TYPE ty_aux,
-                   <fs_obj_lock>   TYPE /atrm/object_lock.
+    " Read the CTS lock table (TLOCK) through TR_CHECK_OBJECT_LOCK: an object changed inside
+    " a request is recorded with its sub-object (e.g. LIMU REPS for R3TR PROG), so looking
+    " for the R3TR key in E071 would miss it
+    DATA: ls_object     LIKE LINE OF objects,
+          lv_pgmid      TYPE e071-pgmid,
+          lv_object     TYPE e071-object,
+          lv_obj_name   TYPE e071-obj_name,
+          lv_locked     TYPE trpari-s_checked,
+          lv_lock_order TYPE e070-trkorr,
+          lv_lock_task  TYPE e070-trkorr.
+    FIELD-SYMBOLS: <fs_obj_lock> TYPE /atrm/object_lock.
     LOOP AT objects INTO ls_object.
-      UNASSIGN <fs_object_aux>.
-      APPEND INITIAL LINE TO lt_objects_aux ASSIGNING <fs_object_aux>.
-      MOVE-CORRESPONDING ls_object TO <fs_object_aux>.
-    ENDLOOP.
-    CHECK lt_objects_aux[] IS NOT INITIAL.
-    SELECT pgmid object obj_name trkorr strkorr
-      FROM /atrm/v_obj_lock
-      INTO CORRESPONDING FIELDS OF TABLE lt_result_aux
-      FOR ALL ENTRIES IN lt_objects_aux
-      WHERE pgmid EQ lt_objects_aux-pgmid
-        AND object EQ lt_objects_aux-object
-        AND obj_name EQ lt_objects_aux-obj_name
-        AND ( trstatus EQ 'D' OR trstatus EQ 'L' )
-        AND ( trfunction EQ 'K' OR trfunction EQ 'S' OR trfunction EQ 'R' ).
-    LOOP AT lt_result_aux INTO ls_result_aux.
-      UNASSIGN <fs_obj_lock>.
-      READ TABLE locks TRANSPORTING NO FIELDS WITH KEY pgmid = ls_result_aux-pgmid object = ls_result_aux-object obj_name = ls_result_aux-obj_name.
+      READ TABLE locks TRANSPORTING NO FIELDS WITH KEY pgmid = ls_object-pgmid object = ls_object-object obj_name = ls_object-obj_name.
       CHECK sy-subrc <> 0.
+      CLEAR: lv_locked, lv_lock_order, lv_lock_task.
+      lv_pgmid = ls_object-pgmid.
+      lv_object = ls_object-object.
+      lv_obj_name = ls_object-obj_name.
+      CALL FUNCTION 'TR_CHECK_OBJECT_LOCK'
+        EXPORTING
+          wi_pgmid             = lv_pgmid
+          wi_object            = lv_object
+          wi_objname           = lv_obj_name
+        IMPORTING
+          we_locked            = lv_locked
+          we_lock_order        = lv_lock_order
+          we_lock_task         = lv_lock_task
+        EXCEPTIONS
+          empty_key            = 1
+          no_systemname        = 2
+          no_systemtype        = 3
+          unallowed_lock_order = 4
+          OTHERS               = 5.
+      IF sy-subrc <> 0 OR lv_locked IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      UNASSIGN <fs_obj_lock>.
       APPEND INITIAL LINE TO locks ASSIGNING <fs_obj_lock>.
-      <fs_obj_lock>-pgmid = ls_result_aux-pgmid.
-      <fs_obj_lock>-object = ls_result_aux-object.
-      <fs_obj_lock>-obj_name = ls_result_aux-obj_name.
-      IF ls_result_aux-strkorr IS NOT INITIAL.
-        <fs_obj_lock>-trkorr = ls_result_aux-strkorr.
+      <fs_obj_lock>-pgmid = ls_object-pgmid.
+      <fs_obj_lock>-object = ls_object-object.
+      <fs_obj_lock>-obj_name = ls_object-obj_name.
+      IF lv_lock_order IS NOT INITIAL.
+        <fs_obj_lock>-trkorr = lv_lock_order.
       ELSE.
-        <fs_obj_lock>-trkorr = ls_result_aux-trkorr.
+        <fs_obj_lock>-trkorr = lv_lock_task.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.
@@ -639,5 +668,189 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
       /atrm/cx_exception=>raise( ).
     ENDIF.
     dest = ls_rfcsi-rfcsysid.
+  ENDMETHOD.
+
+  METHOD get_http_base_url.
+    " same logic as SICF -> Test Service (RSICFTREE, form TEST_SERVICE)
+    DATA: lv_hostnumber TYPE icfhostnum,
+          lv_hostnr     TYPE i,
+          lv_url        TYPE string,
+          ls_actlogin   TYPE icflogin,
+          lv_protocol   TYPE sy-index,
+          lv_virt_idx   TYPE sy-index,
+          lv_scheme     TYPE string,
+          lv_host       TYPE string,
+          lv_port       TYPE string,
+          lv_message    TYPE string.
+
+    SELECT SINGLE hostnumber FROM icfvirhost INTO lv_hostnumber
+      WHERE icf_name = 'DEFAULT_HOST'
+        AND protocol = 'HTTP'.
+    IF sy-subrc <> 0.
+      CLEAR lv_hostnumber.
+    ENDIF.
+    lv_hostnr = lv_hostnumber.
+    lv_virt_idx = lv_hostnumber.
+
+    " protocol: HTTPS if the service logon settings require SSL
+    lv_scheme = 'http'.
+    IF service IS NOT INITIAL.
+      lv_url = service.
+      IF lv_url(1) <> '/'.
+        CONCATENATE '/' lv_url INTO lv_url.
+      ENDIF.
+      TRANSLATE lv_url TO LOWER CASE.
+      CALL FUNCTION 'HTTP_GET_HANDLER_LIST'
+        EXPORTING
+          url                 = lv_url
+          hostnumber          = lv_hostnr
+          enable_statistic    = 0
+        IMPORTING
+          actlogin            = ls_actlogin
+        EXCEPTIONS
+          no_virtual_host     = 1
+          host_inactive       = 2
+          empty_url           = 3
+          empty_url_component = 4
+          wrong_url           = 5
+          url_no_handler      = 6
+          service_inactive    = 7
+          cyclic_alias_error  = 8
+          broken_alias_error  = 9
+          OTHERS              = 10.
+      IF sy-subrc <> 0.
+        CONCATENATE 'ICF service' lv_url 'not found or inactive' INTO lv_message SEPARATED BY space.
+        /atrm/cx_exception=>raise( iv_message = lv_message ).
+      ENDIF.
+      IF ls_actlogin-protsec = 'S' OR ls_actlogin-protsec = 'X'.
+        lv_scheme = 'https'.
+      ENDIF.
+    ENDIF.
+
+    IF lv_scheme = 'https'.
+      lv_protocol = 2.
+    ELSE.
+      lv_protocol = 1.
+    ENDIF.
+
+    CALL FUNCTION 'TH_GET_VIRT_HOST_DATA'
+      EXPORTING
+        protocol       = lv_protocol
+        virt_idx       = lv_virt_idx
+      IMPORTING
+        hostname       = lv_host
+        port           = lv_port
+      EXCEPTIONS
+        not_found      = 1
+        internal_error = 2
+        OTHERS         = 3.
+    IF sy-subrc <> 0 AND lv_protocol = 1.
+      " HTTP port not active: try HTTPS
+      lv_protocol = 2.
+      CALL FUNCTION 'TH_GET_VIRT_HOST_DATA'
+        EXPORTING
+          protocol       = lv_protocol
+          virt_idx       = lv_virt_idx
+        IMPORTING
+          hostname       = lv_host
+          port           = lv_port
+        EXCEPTIONS
+          not_found      = 1
+          internal_error = 2
+          OTHERS         = 3.
+      IF sy-subrc = 0.
+        lv_scheme = 'https'.
+      ENDIF.
+    ENDIF.
+    IF sy-subrc <> 0.
+      /atrm/cx_exception=>raise( iv_message = 'No active HTTP/HTTPS port found in ICM' ).
+    ENDIF.
+
+    " lv_url is the normalized service path (empty if no service was passed)
+    CONCATENATE lv_scheme '://' lv_host ':' lv_port lv_url INTO base_url.
+    TRANSLATE base_url TO LOWER CASE.
+  ENDMETHOD.
+
+  METHOD reset_table_buffer.
+    DATA: lv_subrc     TYPE sy-subrc,
+          lv_missing   TYPE abap_bool,
+          lv_message   TYPE string,
+          lv_pufferung TYPE dd09l-pufferung,
+          lv_buff_id   TYPE i.
+
+    IF tabname IS INITIAL.
+      /atrm/cx_exception=>raise( iv_message = 'No table name' ).
+    ENDIF.
+
+    " this server first, then the other application servers (REST calls can reach any of them).
+    " When the other servers can't be reset (or REMOTE isn't known on this release),
+    " this server is reset alone: the RFC session that called runs here
+    TRY.
+        CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+          EXPORTING
+            remote  = 'X'
+            tabname = tabname
+          EXCEPTIONS
+            OTHERS  = 1.
+        lv_subrc = sy-subrc.
+      CATCH cx_sy_dyn_call_illegal_func.
+        " SBUF_RESET_BUFFERED_TABLE doesn't exist on old releases (e.g. SAP_BASIS 700)
+        lv_missing = abap_true.
+      CATCH cx_sy_dyn_call_error.
+        lv_subrc = 1.
+    ENDTRY.
+
+    IF lv_missing = abap_false.
+      IF lv_subrc = 0.
+        RETURN.
+      ENDIF.
+      CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+        EXPORTING
+          tabname = tabname
+        EXCEPTIONS
+          OTHERS  = 1.
+      lv_subrc = sy-subrc.
+    ELSE.
+      " Old releases: SBUF_TBX_RESET with SYNC invalidates the table on this server and writes a
+      " synchronization record, so the other application servers invalidate it at their next
+      " buffer synchronization. Single record buffered tables (e.g. TDEVC, TADIR) live in their
+      " own buffer (1), generic and fully buffered tables in the generic buffer (0)
+      SELECT SINGLE pufferung FROM dd09l INTO lv_pufferung
+        WHERE tabname  = tabname
+          AND as4local = 'A'
+          AND as4vers  = '0000'.
+      IF sy-subrc <> 0 OR lv_pufferung IS INITIAL.
+        " not buffered: nothing to reset
+        RETURN.
+      ENDIF.
+      IF lv_pufferung = 'P'.
+        lv_buff_id = 1.
+      ELSE.
+        lv_buff_id = 0.
+      ENDIF.
+      TRY.
+          CALL FUNCTION 'SBUF_TBX_RESET'
+            EXPORTING
+              buff_id = lv_buff_id
+              sync    = 'X'
+              tabname = tabname
+            EXCEPTIONS
+              OTHERS  = 1.
+          lv_subrc = sy-subrc.
+        CATCH cx_sy_dyn_call_error.
+          lv_subrc = 1.
+      ENDTRY.
+    ENDIF.
+
+    IF lv_subrc <> 0.
+      CONCATENATE 'Table buffer of' tabname 'could not be reset' INTO lv_message SEPARATED BY space.
+      /atrm/cx_exception=>raise( iv_message = lv_message ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD get_client.
+    client = sy-mandt.
+    SELECT SINGLE cccoractiv FROM t000 INTO cccoractiv
+      WHERE mandt = sy-mandt.
   ENDMETHOD.
 ENDCLASS.

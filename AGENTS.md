@@ -1,20 +1,44 @@
-# ECC 6.0 EHP2 / SAP_BASIS 702 compatibility
+# MANDATORY: every line of ABAP must run on SAP_BASIS 700 SP12
 
-The lowest supported target is ECC 6.0 EHP2 with SAP_BASIS 702 SP12. Modern S/4
-activation and a clean abaplint run are necessary, but they do not prove that an import
-will generate successfully on that release.
+**This applies to every change, in every file, for every task**: new features, bug fixes,
+refactors, unit tests, test classes, reports, function modules, the installer. It is
+never "only for the compatibility campaign" or "only for old-release work". trm-server
+ships one code line, and the oldest supported target is **SAP_BASIS 700 SP12**. A commit
+that does not import there is broken, even if it activates on S/4 and abaplint is green.
 
-## What abaplint can enforce
+This keeps happening: new commits, test classes in particular, use modern syntax
+(`DURATION SHORT`, `RISK LEVEL HARMLESS`, `cl_abap_unit_assert`, `&&`, a method call
+inside a call) and break the 700 import (e.g. `Unable to interpret 'DURATION'` in
+`/ATRM/CL_ACTION_OUTPUT========CCAU`). Before you write ABAP:
 
-`abaplint.json` pins `syntax.version` to `v702` and enables the syntax, parser, DDIC,
-unknown-type, include, implementation and XML consistency checks. Keep that version
-pinned and run `npm run lint` before considering a change complete. It reliably catches
-language constructs that are outside the configured release and many unresolved static
-references represented by the configured dependency model.
+1. Write **7.00 ABAP from the start**. Do not write modern ABAP and plan to downport it.
+   The section below lists every rule. Where they disagree with your habits or with
+   "what SAP recommends today", **the rules below win**.
+2. Copy conventions from existing 700-clean code in this repo, e.g.
+   `src/#atrm#cl_action_log_reader.clas.testclasses.abap` for test classes. Never copy
+   from S/4 examples or SAP documentation for newer releases.
+3. Before calling the work done, run **`npm run lint`**. It runs abaplint (`v700`) **and**
+   `scripts/check-abap700.mjs`, which catches the 7.00 breakers abaplint misses. Both
+   must report 0 issues. For source you write into SAP through ARC-1, save it to a scratch
+   `.abap` file first and run `node scripts/check-abap700.mjs <file>`.
+4. A green check is necessary, not sufficient. Also read the changed objects against the
+   rules below, the whole class: the import log shows only the first error per program.
+5. Never waive a checker finding (`" abap700-ok`) just to make it pass. Use the waiver only
+   for a proven false positive, with the reason on the line.
+6. When a 700 import log reveals a new kind of failure, add the rule below **and** a check
+   to `scripts/check-abap700.mjs`, so it cannot come back.
+
+CI (`.github/workflows/abap700-check.yml`) runs the same `npm run lint` on every push,
+including abapGit pushes from SAP.
+
+# Old-release compatibility (SAP_BASIS 700 / 702)
+
+"Review the code and apply the AGENTS.md rules" means: go through this object by object,
+not just run `npm run lint`.
 
 Do not treat a zero-issue abaplint result as an ECC import simulation. The dependency
 bundle is not the target system's exact DDIC/API catalog, and abaplint currently does not
-reliably catch all of these SAP_BASIS 702 differences:
+reliably catch all of these SAP_BASIS 700 differences:
 
 - a type, class, interface, method or function module that exists in the lint dependency
   set or on S/4 but not on the real ECC system;
@@ -23,11 +47,6 @@ reliably catch all of these SAP_BASIS 702 differences:
   functional call;
 - generated function-group/include syntax and other errors that only appear during the
   target system's import generation phase.
-
-The actual ECC import generation log remains the final compatibility check.
-
-## Rules learned from the 7.02 import campaign
-
 - Never use release-specific system aliases such as `SYST_BATCH`, `SYST_SUBRC`,
   `SYST_MSGID`, `SYST_MSGNO`, `SYST_MSGTY` or `SYST_MSGV`. Type saved system values with
   the corresponding fields: `TYPE sy-batch`, `sy-subrc`, `sy-msgid`, `sy-msgno`,
@@ -50,24 +69,97 @@ The actual ECC import generation log remains the final compatibility check.
   degrades cleanly.
 - Do not depend on standard type `SYMSG`/`SYMSG_TAB` being present. The project-owned
   `/ATRM/SYMSG` structure and `/ATRM/SYMSG_TAB` table type are the portable contract.
-- Features unavailable on the target must disappear completely from the UI. Do not
-  leave an empty or untitled tab when online installation is unsupported.
-- After ARC-1 changes, verify the active SAP source again before releasing the request.
-  In particular, check function-module includes: a later synchronization from an older
-  mirror can silently restore an incompatible call. `src/` is still never edited
-  locally; update the mirror only through the normal SAP/abapGit workflow.
+- **No `&&` string operator.** Use `CONCATENATE ... INTO ...`, with `SEPARATED BY space`
+  where a blank is wanted. Operands must be character-like, so move an integer into a
+  `string` variable first (`code_text = code.`). abaplint does **not** flag `&&` even with
+  `syntax.version` `v700`.
+- **No string templates (`|...{ }...|`).** abaplint `v700` does flag these.
+- **No 7.02 built-in string/predicate functions**: `replace( )`, `condense( )`,
+  `to_upper( )`, `to_lower( )`, `substring*( )`, `shift_left/right( )`, `boolc( )`,
+  `concat_lines_of( )`, `escape( )`, `matches( )`, `contains*( )`, `line_exists( )`,
+  `line_index( )`, `cmax/cmin/nmax/nmin( )`, etc. Use the classic statements
+  (`REPLACE [FIRST|ALL] OCCURRENCES OF [REGEX] ... IN ... WITH ...`, `CONDENSE`,
+  `TRANSLATE ... TO UPPER CASE`, `READ TABLE ... TRANSPORTING NO FIELDS`). The 7.0 parser
+  reports an unknown function as a broken method call ("The syntax for a method
+  specification is objref->method or class=>method"). `strlen( )`, `xstrlen( )` and
+  `lines( )` are fine.
+- **No calculation expressions as operands of control statements.** `CASE bits DIV 16.`
+  fails ("." expected after "BITS"). Compute into a variable first, then use it in
+  `CASE`, `WHEN`, `IF`, `ELSEIF`, `WHILE` or `CHECK`. Plain assignments
+  (`x = ( a - 2 ) * 8.`) and functional method calls in `IF` are fine. The same applies to
+  other operand positions: `READ TABLE ... INDEX lv_index - 1.` fails ("Unable to
+  interpret '-'"); compute `lv_position = lv_index - 1.` first.
+- **No method call as an operand of `APPEND`/`INSERT`.** `APPEND cl=>get( ... ) TO tab.`
+  fails ("Field 'GET(' is unknown"). Assign the result to a variable, then append it.
+- **No method call as an actual parameter of another call.** `meth( p = other( ) )`,
+  `cl_aunit_assert=>assert_equals( act = lo_x->reason( ) ... )` and
+  `set_msg_vars_for_clike( lo_root->get_text( ) )` all fail on 7.00. Call the inner method
+  into a variable first. No method chaining either (`a->b( )->c( )`).
+- **Declare every type group you use.** 7.00 does not load type groups implicitly: a
+  class, program or function group that uses `abap_true`/`abap_bool`/`abap_parmbind_tab`
+  needs `TYPE-POOLS abap.` (in a class: first statement of `PUBLIC SECTION`; in a
+  function group: the TOP include). The same goes for `trwbo` (`TRWBO_REQUEST`, ...),
+  `slis`, `icon`. Some type-group types do not exist on 7.00 at all, e.g. `STMS_FLAG`,
+  `STMS_TP_IMPORT(S)`, `STMS_TP_FORWARDS`, `STMS_TP_MAINTAINS`, `STMS_TR_REQUESTS`. Use a
+  project-owned type (`/atrm/cl_transport=>ty_tp_result`, `FLAG`) or create the data
+  dynamically by absolute name (`CREATE DATA lr TYPE ('\TYPE-POOL=SEOP\TYPE=...')` inside
+  `TRY ... CATCH cx_sy_create_data_error`). To bind a function-module parameter whose type
+  differs by release, use `/atrm/cl_transport=>create_fm_param_data` (it reads the type from
+  FUPARAREF).
+- **DDIC types missing on 7.00 must be dynamic too**, not only classes. Examples found:
+  `WBOBJTYPE`, `CLS_ATTRIBUTE`, `CLS_ATTRIBUTE_NAME`, `CLS_LINKED_OBJECTS`,
+  `PAK_OBJECT_KEY`, `SEOP_METHODS_W_INCLUDE`, `SYSUUID_C32`, `DECFLOAT34`. Use
+  `CREATE DATA ... TYPE ('NAME')` + `ASSIGN COMPONENT`, or `SELECT ... FROM (lv_table)`.
+- **Classes missing on 7.00:** `CL_ABAP_CODEPAGE` (use
+  `/atrm/cl_object=>utf8_to_string`, which wraps `CL_ABAP_CONV_IN_CE`),
+  `CL_ABAP_UNIT_ASSERT` (use `CL_AUNIT_ASSERT`, always with named parameters;
+  its `assert_subrc` has no default for `act`, so pass `act = sy-subrc`), `CL_SYSTEM_UUID`
+  static methods (use FM `GUID_CREATE`).
+- **Test classes:** no `RISK LEVEL`/`DURATION` additions. Write
+  `CLASS ltc DEFINITION FOR TESTING` followed by the pseudo-comments
+  `"#AU Risk_Level Harmless` and `"#AU Duration Short` on their own lines, then `.`.
+  Asserts go through `CL_AUNIT_ASSERT` (never `CL_ABAP_UNIT_ASSERT`), with named
+  parameters (`assert_initial( act = x )`). It has no `assert_table_contains`: use
+  `READ TABLE ... TRANSPORTING NO FIELDS` + `assert_subrc( act = sy-subrc exp = 0 )`.
+  Never pass a method call, `lines( )`, `strlen( )` or an offset/length access as `act`/`exp`:
+  compute into a local variable first (`lv_lines = lines( lt_x ).`). Template:
 
-For a compatibility sweep, search at least for:
+  ```abap
+  CLASS ltc_example DEFINITION FINAL FOR TESTING
+    "#AU Risk_Level Harmless
+    "#AU Duration Short
+  .
+    PRIVATE SECTION.
+      METHODS does_x FOR TESTING.
+  ENDCLASS.
 
-```text
-ORDER BY PRIMARY KEY
-TYPE SYST_
-=>method( followed by EXPORTING/IMPORTING/RECEIVING/CHANGING/EXCEPTIONS
-CALL METHOD class=>method followed by parameter sections
-```
-
-Then run SAP syntax checks, activate every changed object (including function modules,
-not only their function group), and confirm that the inactive-object list is empty.
+  CLASS ltc_example IMPLEMENTATION.
+    METHOD does_x.
+      DATA lv_act TYPE i.
+      lv_act = /atrm/cl_x=>calc( 2 ).
+      cl_aunit_assert=>assert_equals( act = lv_act exp = 4 ).
+    ENDMETHOD.
+  ENDCLASS.
+  ```
+- **No functional method call inside an arithmetic expression** in new code
+  (`x = sy-datum + get_days( ).`). Assign the call to a variable, then compute.
+- **The import log shows only the first error per program**, and in a class pool the local
+  test classes (CCAU) are compiled before the method includes (CM*). A fixed CCAU error
+  can reveal errors in methods in the next import round: sweep the whole class.
+- **A method cannot have `RETURNING` together with `EXPORTING` or `CHANGING`.** Make the
+  result an `EXPORTING` parameter and call it with classic
+  `CALL METHOD ... EXPORTING ... IMPORTING ...`.
+- **No pragmas (`##...`).** Use pseudo-comments (`"#EC ...`) instead. abaplint `v700`
+  flags these.
+- `/ATRM/CX_EXCEPTION` has **no own constructor**: it inherits the one of
+  `CX_STATIC_CHECK`. `message` and `if_t100_message~t100key` are filled from `sy` in
+  `raise`, the only place that creates the exception (the class is `CREATE PROTECTED`).
+  Do not add a hand-written constructor back. ADT re-inserts `##ADT_SUPPRESS_GENERATION`
+  into any constructor that differs from the generated one, even if you remove it from the
+  source, and that pragma breaks the 7.00 import. The unit test
+  `ltc_exception->message_from_sy` guards the message behavior.
+- `CONCATENATE ... IN BYTE MODE` needs byte-like operands: use `x` variables
+  (`DATA byte_80 TYPE x LENGTH 1 VALUE '80'.`), not character literals.
 
 # Writing an object dependency handler
 
@@ -258,16 +350,18 @@ convention — it isolates one missing dependency from the rest of the handler's
 
 ## abaplint
 
-`abaplint.json` pins `syntax.version` to `v702`. Concretely, that means:
+`abaplint.json` pins `syntax.version` to `v700`. Concretely, that means:
 
 - No inline declarations (`DATA(x) = ...`, `NEW #( )`) — classic `DATA:`/`TYPES:` blocks
   and `CREATE OBJECT`/`CREATE DATA`, as in every existing handler.
 - Fully-dynamic invocation (`CALL METHOD (class)=>(method)`, `CALL METHOD obj->(method)`)
   needs the old `CALL METHOD` syntax — functional call syntax (`obj->method( )`) can't
   express a dynamic method name, so don't try to "modernize" it.
-- String templates (`|...|`) are fine.
+- String templates (`|...|`) and `&&` are **not** fine: they don't exist on 7.0 (see
+  "Rules learned from the 7.0 campaign"). Use `CONCATENATE`.
 
-Before considering a handler done, run `SAPLint` on it. A static `TYPE` reference to a
+Before considering a handler done, run `SAPLint` on it, and `node scripts/check-abap700.mjs`
+on a scratch copy of its source (see the MANDATORY section at the top). A static `TYPE` reference to a
 DDIC object, or a static `CALL FUNCTION '...'`/method call naming something that doesn't
 exist in the target system, will fail `check_ddic`/`unknown_types`/`check_syntax` — that
 failure is the signal you needed the dynamic form from the table above instead.
@@ -285,5 +379,5 @@ failure is the signal you needed the dynamic form from the table above instead.
    `get_tadir_dependency`/`get_tfdir_dependency` (or an `append_*` helper) — never by
    hand. Reach anything outside of always-present base tables/`/atrm/cl_object` methods
    dynamically, each optional lookup in its own `TRY ... CATCH cx_root`.
-5. `SAPLint` it, fix anything flagged.
+5. `SAPLint` it and run `node scripts/check-abap700.mjs` on its source; fix anything flagged.
 6. `SAPActivate` it.

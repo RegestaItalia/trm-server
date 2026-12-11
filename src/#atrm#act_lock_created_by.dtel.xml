@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Aktionssperre: Ersteller</DDTEXT>
+     <REPTEXT>Ersteller</REPTEXT>
+     <SCRTEXT_S>Erst.</SCRTEXT_S>
+     <SCRTEXT_M>Ersteller</SCRTEXT_M>
+     <SCRTEXT_L>Sperre von</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Verrou d&apos;action TRM : créateur</DDTEXT>
+     <REPTEXT>Créé par</REPTEXT>
+     <SCRTEXT_S>Auteur</SCRTEXT_S>
+     <SCRTEXT_M>Créé par</SCRTEXT_M>
+     <SCRTEXT_L>Verrou créé par</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Blocco azione TRM: autore</DDTEXT>
+     <REPTEXT>Creato da</REPTEXT>
+     <SCRTEXT_S>Autore</SCRTEXT_S>
+     <SCRTEXT_M>Creato da</SCRTEXT_M>
+     <SCRTEXT_L>Autore blocco</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

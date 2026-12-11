@@ -1,6 +1,6 @@
 REPORT /atrm/act_lock_admin.
 
-TYPE-POOLS slis.
+TYPE-POOLS: abap, slis.
 
 TYPES: BEGIN OF ty_row,
          resource_type TYPE /atrm/act_lock-resource_type,
@@ -157,6 +157,8 @@ FORM alv_user_command USING pv_ucomm LIKE sy-ucomm
 ENDFORM.
 
 FORM check_delete_allowed CHANGING pv_allowed TYPE abap_bool.
+  DATA: lv_objct TYPE tobj-objct,
+        lv_cclass TYPE tddat-cclass.
   pv_allowed = abap_false.
   IF sy-batch = 'X'.
     MESSAGE 'Manual lock deletion is only allowed interactively' TYPE 'S' DISPLAY LIKE 'E'.
@@ -164,15 +166,31 @@ FORM check_delete_allowed CHANGING pv_allowed TYPE abap_bool.
   ENDIF.
   AUTHORITY-CHECK OBJECT 'ZTRM_AUTH' ID 'ACTVT' FIELD '16'.
   IF sy-subrc <> 0.
-    MESSAGE 'Not authorized to delete locks' TYPE 'S' DISPLAY LIKE 'E'.
+    MESSAGE 'Not authorized to delete locks (ZTRM_AUTH)' TYPE 'S' DISPLAY LIKE 'E'.
     RETURN.
   ENDIF.
-  AUTHORITY-CHECK OBJECT 'S_TABU_NAM'
-    ID 'ACTVT' FIELD '02'
-    ID 'TABLE' FIELD '/ATRM/ACT_LOCK'.
-  IF sy-subrc <> 0.
-    MESSAGE 'Not authorized to delete locks' TYPE 'S' DISPLAY LIKE 'E'.
-    RETURN.
+* S_TABU_NAM does not exist on older SAP_BASIS 700 SPs: fall back to S_TABU_DIS
+  SELECT SINGLE objct FROM tobj INTO lv_objct WHERE objct = 'S_TABU_NAM'.
+  IF sy-subrc = 0.
+    AUTHORITY-CHECK OBJECT 'S_TABU_NAM'
+      ID 'ACTVT' FIELD '02'
+      ID 'TABLE' FIELD '/ATRM/ACT_LOCK'.
+    IF sy-subrc <> 0.
+      MESSAGE 'Not authorized to delete locks (S_TABU_NAM)' TYPE 'S' DISPLAY LIKE 'E'.
+      RETURN.
+    ENDIF.
+  ELSE.
+    SELECT SINGLE cclass FROM tddat INTO lv_cclass WHERE tabname = '/ATRM/ACT_LOCK'.
+    IF sy-subrc <> 0 OR lv_cclass IS INITIAL.
+      lv_cclass = '&NC&'.
+    ENDIF.
+    AUTHORITY-CHECK OBJECT 'S_TABU_DIS'
+      ID 'ACTVT' FIELD '02'
+      ID 'DICBERCL' FIELD lv_cclass.
+    IF sy-subrc <> 0.
+      MESSAGE 'Not authorized to delete locks (S_TABU_DIS)' TYPE 'S' DISPLAY LIKE 'E'.
+      RETURN.
+    ENDIF.
   ENDIF.
   pv_allowed = abap_true.
 ENDFORM.
