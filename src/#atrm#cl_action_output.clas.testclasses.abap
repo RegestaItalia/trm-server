@@ -1,7 +1,7 @@
 CLASS ltcl_action_output DEFINITION FINAL FOR TESTING
-  DURATION SHORT
-  RISK LEVEL HARMLESS.
-
+  "#AU Risk_Level Harmless
+  "#AU Duration Short
+.
   PRIVATE SECTION.
     METHODS split_short_text FOR TESTING.
     METHODS split_keeps_spaces FOR TESTING.
@@ -27,8 +27,8 @@ CLASS ltcl_action_output IMPLEMENTATION.
   METHOD split_short_text.
     DATA ls_parts TYPE /atrm/cl_action_output=>ty_parts.
     ls_parts = /atrm/cl_action_output=>split_text( 'Installing package' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv1 exp = 'Installing package' ).
-    cl_abap_unit_assert=>assert_initial( ls_parts-msgv2 ).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv1 exp = 'Installing package' ).
+    cl_aunit_assert=>assert_initial( act = ls_parts-msgv2 ).
   ENDMETHOD.
 
   METHOD split_keeps_spaces.
@@ -38,8 +38,8 @@ CLASS ltcl_action_output IMPLEMENTATION.
     CONCATENATE 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 'bbbbbbbbbbbbbbbbbbbb'
       INTO lv_text SEPARATED BY space.
     ls_parts = /atrm/cl_action_output=>split_text( lv_text ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv1 exp = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbb' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv2 exp = 'bbbbbbbbbbbbbbbb' ).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv1 exp = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbb' ).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv2 exp = 'bbbbbbbbbbbbbbbb' ).
   ENDMETHOD.
 
   METHOD split_without_spaces.
@@ -47,34 +47,43 @@ CLASS ltcl_action_output IMPLEMENTATION.
           lv_text  TYPE string.
     lv_text = '0123456789012345678901234567890123456789012345678901234567890123456789'.
     ls_parts = /atrm/cl_action_output=>split_text( lv_text ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv1 exp = '01234567890123456789012345678901234567890123456789' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv2 exp = '01234567890123456789' ).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv1 exp = '01234567890123456789012345678901234567890123456789' ).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv2 exp = '01234567890123456789' ).
   ENDMETHOD.
 
   METHOD split_full_text.
     DATA: ls_parts TYPE /atrm/cl_action_output=>ty_parts,
           lv_text  TYPE /atrm/log_out_text,
-          lv_word  TYPE string.
+          lv_word  TYPE string,
+          lv_exp   TYPE symsgv.
     " 200 characters fill the 4 variables.
     lv_word = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'.
     CONCATENATE lv_word lv_word lv_word lv_word lv_word INTO lv_text SEPARATED BY space.
     ls_parts = /atrm/cl_action_output=>split_text( lv_text ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv1 exp = lv_text(50) ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv2 exp = lv_text+50(50) ).
-    cl_abap_unit_assert=>assert_equals( act = ls_parts-msgv4 exp = lv_text+150(50) ).
+    lv_exp = lv_text(50).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv1 exp = lv_exp ).
+    lv_exp = lv_text+50(50).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv2 exp = lv_exp ).
+    lv_exp = lv_text+150(50).
+    cl_aunit_assert=>assert_equals( act = ls_parts-msgv4 exp = lv_exp ).
   ENDMETHOD.
 
   METHOD wrap_short_text.
-    DATA lt_texts TYPE /atrm/cl_action_output=>ty_texts.
+    DATA: lt_texts TYPE /atrm/cl_action_output=>ty_texts,
+          lv_lines TYPE i.
     lt_texts = /atrm/cl_action_output=>wrap_text( 'Installing package' ).
-    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 1 ).
-    cl_abap_unit_assert=>assert_table_contains( line = `Installing package` table = lt_texts ).
+    lv_lines = lines( lt_texts ).
+    cl_aunit_assert=>assert_equals( act = lv_lines exp = 1 ).
+    READ TABLE lt_texts WITH KEY table_line = `Installing package` TRANSPORTING NO FIELDS.
+    cl_aunit_assert=>assert_subrc( act = sy-subrc exp = 0 ).
   ENDMETHOD.
 
   METHOD wrap_empty_text.
-    DATA lt_texts TYPE /atrm/cl_action_output=>ty_texts.
+    DATA: lt_texts TYPE /atrm/cl_action_output=>ty_texts,
+          lv_lines TYPE i.
     lt_texts = /atrm/cl_action_output=>wrap_text( '' ).
-    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 1 ).
+    lv_lines = lines( lt_texts ).
+    cl_aunit_assert=>assert_equals( act = lv_lines exp = 1 ).
   ENDMETHOD.
 
   METHOD wrap_at_space.
@@ -82,33 +91,40 @@ CLASS ltcl_action_output IMPLEMENTATION.
           lv_a     TYPE string,
           lv_b     TYPE string,
           lv_text  TYPE string,
-          lv_line  TYPE string.
+          lv_line  TYPE string,
+          lv_lines TYPE i.
     " 100 + space + 50 characters: the space ends the first line.
     lv_a = repeat_100( 'a' ).
     lv_b = repeat_100( 'b' ).
     lv_b = lv_b(50).
     CONCATENATE lv_a lv_b INTO lv_text SEPARATED BY space.
     lt_texts = /atrm/cl_action_output=>wrap_text( lv_text ).
-    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 2 ).
+    lv_lines = lines( lt_texts ).
+    cl_aunit_assert=>assert_equals( act = lv_lines exp = 2 ).
     READ TABLE lt_texts INTO lv_line INDEX 1.
-    cl_abap_unit_assert=>assert_equals( act = lv_line exp = lv_a ).
+    cl_aunit_assert=>assert_equals( act = lv_line exp = lv_a ).
     READ TABLE lt_texts INTO lv_line INDEX 2.
-    cl_abap_unit_assert=>assert_equals( act = lv_line exp = lv_b ).
+    cl_aunit_assert=>assert_equals( act = lv_line exp = lv_b ).
   ENDMETHOD.
 
   METHOD wrap_without_space.
     DATA: lt_texts TYPE /atrm/cl_action_output=>ty_texts,
           lv_text  TYPE string,
-          lv_line  TYPE string.
+          lv_line  TYPE string,
+          lv_lines TYPE i,
+          lv_len   TYPE i.
     " 200 characters without spaces: cut after 128.
     lv_text = repeat_100( 'x' ).
     CONCATENATE lv_text lv_text INTO lv_text.
     lt_texts = /atrm/cl_action_output=>wrap_text( lv_text ).
-    cl_abap_unit_assert=>assert_equals( act = lines( lt_texts ) exp = 2 ).
+    lv_lines = lines( lt_texts ).
+    cl_aunit_assert=>assert_equals( act = lv_lines exp = 2 ).
     READ TABLE lt_texts INTO lv_line INDEX 1.
-    cl_abap_unit_assert=>assert_equals( act = strlen( lv_line ) exp = 128 ).
+    lv_len = strlen( lv_line ).
+    cl_aunit_assert=>assert_equals( act = lv_len exp = 128 ).
     READ TABLE lt_texts INTO lv_line INDEX 2.
-    cl_abap_unit_assert=>assert_equals( act = strlen( lv_line ) exp = 72 ).
+    lv_len = strlen( lv_line ).
+    cl_aunit_assert=>assert_equals( act = lv_len exp = 72 ).
   ENDMETHOD.
 
   METHOD repeat_100.
@@ -118,18 +134,27 @@ CLASS ltcl_action_output IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD retention_default.
-    cl_abap_unit_assert=>assert_equals( act = /atrm/cl_action_output=>parse_retention_days( '' ) exp = 7 ).
-    cl_abap_unit_assert=>assert_equals( act = /atrm/cl_action_output=>parse_retention_days( 'abc' ) exp = 7 ).
-    cl_abap_unit_assert=>assert_equals( act = /atrm/cl_action_output=>parse_retention_days( '0' ) exp = 7 ).
-    cl_abap_unit_assert=>assert_equals( act = /atrm/cl_action_output=>parse_retention_days( '-3' ) exp = 7 ).
+    DATA lv_days TYPE i.
+    lv_days = /atrm/cl_action_output=>parse_retention_days( '' ).
+    cl_aunit_assert=>assert_equals( act = lv_days exp = 7 ).
+    lv_days = /atrm/cl_action_output=>parse_retention_days( 'abc' ).
+    cl_aunit_assert=>assert_equals( act = lv_days exp = 7 ).
+    lv_days = /atrm/cl_action_output=>parse_retention_days( '0' ).
+    cl_aunit_assert=>assert_equals( act = lv_days exp = 7 ).
+    lv_days = /atrm/cl_action_output=>parse_retention_days( '-3' ).
+    cl_aunit_assert=>assert_equals( act = lv_days exp = 7 ).
   ENDMETHOD.
 
   METHOD retention_value.
-    cl_abap_unit_assert=>assert_equals( act = /atrm/cl_action_output=>parse_retention_days( ' 30 ' ) exp = 30 ).
+    DATA lv_days TYPE i.
+    lv_days = /atrm/cl_action_output=>parse_retention_days( ' 30 ' ).
+    cl_aunit_assert=>assert_equals( act = lv_days exp = 30 ).
   ENDMETHOD.
 
   METHOD retention_capped.
-    cl_abap_unit_assert=>assert_equals( act = /atrm/cl_action_output=>parse_retention_days( '99999' ) exp = 3650 ).
+    DATA lv_days TYPE i.
+    lv_days = /atrm/cl_action_output=>parse_retention_days( '99999' ).
+    cl_aunit_assert=>assert_equals( act = lv_days exp = 3650 ).
   ENDMETHOD.
 
   METHOD msg_from_error_line.
@@ -139,11 +164,11 @@ CLASS ltcl_action_output IMPLEMENTATION.
     ls_line-logged_at = '20261210105605.1234567'.
     ls_line-text = 'Import failed'.
     ls_msg = /atrm/cl_action_output=>to_msg( ls_line ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-msgty exp = 'E' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-probclass exp = '1' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-detlevel exp = '1' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-time_stmp exp = ls_line-logged_at ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-msgv1 exp = 'Import failed' ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-msgty exp = 'E' ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-probclass exp = '1' ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-detlevel exp = '1' ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-time_stmp exp = ls_line-logged_at ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-msgv1 exp = 'Import failed' ).
   ENDMETHOD.
 
   METHOD msg_from_debug_continuation.
@@ -154,9 +179,9 @@ CLASS ltcl_action_output IMPLEMENTATION.
     ls_line-cont = abap_true.
     ls_line-text = 'more'.
     ls_msg = /atrm/cl_action_output=>to_msg( ls_line ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-msgty exp = 'W' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-probclass exp = '4' ).
-    cl_abap_unit_assert=>assert_equals( act = ls_msg-detlevel exp = '2' ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-msgty exp = 'W' ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-probclass exp = '4' ).
+    cl_aunit_assert=>assert_equals( act = ls_msg-detlevel exp = '2' ).
   ENDMETHOD.
 
 ENDCLASS.

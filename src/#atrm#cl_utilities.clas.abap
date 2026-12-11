@@ -4,6 +4,7 @@ CLASS /atrm/cl_utilities DEFINITION
   CREATE PUBLIC .
 
   PUBLIC SECTION.
+    TYPE-POOLS abap.
 
     TYPES: tyt_ko100       TYPE STANDARD TABLE OF ko100 WITH DEFAULT KEY,
            tyt_tadir       TYPE STANDARD TABLE OF tadir WITH DEFAULT KEY,

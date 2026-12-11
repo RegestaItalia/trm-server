@@ -1,3 +1,36 @@
+# MANDATORY: every line of ABAP must run on SAP_BASIS 700 SP12
+
+**This applies to every change, in every file, for every task**: new features, bug fixes,
+refactors, unit tests, test classes, reports, function modules, the installer. It is
+never "only for the compatibility campaign" or "only for old-release work". trm-server
+ships one code line, and the oldest supported target is **SAP_BASIS 700 SP12**. A commit
+that does not import there is broken, even if it activates on S/4 and abaplint is green.
+
+This keeps happening: new commits, test classes in particular, use modern syntax
+(`DURATION SHORT`, `RISK LEVEL HARMLESS`, `cl_abap_unit_assert`, `&&`, a method call
+inside a call) and break the 700 import (e.g. `Unable to interpret 'DURATION'` in
+`/ATRM/CL_ACTION_OUTPUT========CCAU`). Before you write ABAP:
+
+1. Write **7.00 ABAP from the start**. Do not write modern ABAP and plan to downport it.
+   The section below lists every rule. Where they disagree with your habits or with
+   "what SAP recommends today", **the rules below win**.
+2. Copy conventions from existing 700-clean code in this repo, e.g.
+   `src/#atrm#cl_action_log_reader.clas.testclasses.abap` for test classes. Never copy
+   from S/4 examples or SAP documentation for newer releases.
+3. Before calling the work done, run **`npm run lint`**. It runs abaplint (`v700`) **and**
+   `scripts/check-abap700.mjs`, which catches the 7.00 breakers abaplint misses. Both
+   must report 0 issues. For source you write into SAP through ARC-1, save it to a scratch
+   `.abap` file first and run `node scripts/check-abap700.mjs <file>`.
+4. A green check is necessary, not sufficient. Also read the changed objects against the
+   rules below, the whole class: the import log shows only the first error per program.
+5. Never waive a checker finding (`" abap700-ok`) just to make it pass. Use the waiver only
+   for a proven false positive, with the reason on the line.
+6. When a 700 import log reveals a new kind of failure, add the rule below **and** a check
+   to `scripts/check-abap700.mjs`, so it cannot come back.
+
+CI (`.github/workflows/abap700-check.yml`) runs the same `npm run lint` on every push,
+including abapGit pushes from SAP.
+
 # Old-release compatibility (SAP_BASIS 700 / 702)
 
 "Review the code and apply the AGENTS.md rules" means: go through this object by object,
@@ -85,6 +118,31 @@ reliably catch all of these SAP_BASIS 700 differences:
 - **Test classes:** no `RISK LEVEL`/`DURATION` additions. Write
   `CLASS ltc DEFINITION FOR TESTING` followed by the pseudo-comments
   `"#AU Risk_Level Harmless` and `"#AU Duration Short` on their own lines, then `.`.
+  Asserts go through `CL_AUNIT_ASSERT` (never `CL_ABAP_UNIT_ASSERT`), with named
+  parameters (`assert_initial( act = x )`). It has no `assert_table_contains`: use
+  `READ TABLE ... TRANSPORTING NO FIELDS` + `assert_subrc( act = sy-subrc exp = 0 )`.
+  Never pass a method call, `lines( )`, `strlen( )` or an offset/length access as `act`/`exp`:
+  compute into a local variable first (`lv_lines = lines( lt_x ).`). Template:
+
+  ```abap
+  CLASS ltc_example DEFINITION FINAL FOR TESTING
+    "#AU Risk_Level Harmless
+    "#AU Duration Short
+  .
+    PRIVATE SECTION.
+      METHODS does_x FOR TESTING.
+  ENDCLASS.
+
+  CLASS ltc_example IMPLEMENTATION.
+    METHOD does_x.
+      DATA lv_act TYPE i.
+      lv_act = /atrm/cl_x=>calc( 2 ).
+      cl_aunit_assert=>assert_equals( act = lv_act exp = 4 ).
+    ENDMETHOD.
+  ENDCLASS.
+  ```
+- **No functional method call inside an arithmetic expression** in new code
+  (`x = sy-datum + get_days( ).`). Assign the call to a variable, then compute.
 - **The import log shows only the first error per program**, and in a class pool the local
   test classes (CCAU) are compiled before the method includes (CM*). A fixed CCAU error
   can reveal errors in methods in the next import round: sweep the whole class.
@@ -302,7 +360,8 @@ convention — it isolates one missing dependency from the rest of the handler's
 - String templates (`|...|`) and `&&` are **not** fine: they don't exist on 7.0 (see
   "Rules learned from the 7.0 campaign"). Use `CONCATENATE`.
 
-Before considering a handler done, run `SAPLint` on it. A static `TYPE` reference to a
+Before considering a handler done, run `SAPLint` on it, and `node scripts/check-abap700.mjs`
+on a scratch copy of its source (see the MANDATORY section at the top). A static `TYPE` reference to a
 DDIC object, or a static `CALL FUNCTION '...'`/method call naming something that doesn't
 exist in the target system, will fail `check_ddic`/`unknown_types`/`check_syntax` — that
 failure is the signal you needed the dynamic form from the table above instead.
@@ -320,5 +379,5 @@ failure is the signal you needed the dynamic form from the table above instead.
    `get_tadir_dependency`/`get_tfdir_dependency` (or an `append_*` helper) — never by
    hand. Reach anything outside of always-present base tables/`/atrm/cl_object` methods
    dynamically, each optional lookup in its own `TRY ... CATCH cx_root`.
-5. `SAPLint` it, fix anything flagged.
+5. `SAPLint` it and run `node scripts/check-abap700.mjs` on its source; fix anything flagged.
 6. `SAPActivate` it.

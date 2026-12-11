@@ -312,6 +312,7 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
           lt_texts      TYPE ty_texts,
           lv_text       TYPE string,
           lv_full       TYPE abap_bool,
+          lv_days       TYPE i,
           lo_error      TYPE REF TO /atrm/cx_exception,
           lo_root       TYPE REF TO cx_root.
 
@@ -357,7 +358,8 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
           ls_log-extnumber = iv_action_id.
           ls_log-aluser = sy-uname.
           ls_log-alprog = sy-repid.
-          ls_log-aldate_del = sy-datum + get_retention_days( ).
+          lv_days = get_retention_days( ).
+          ls_log-aldate_del = sy-datum + lv_days.
           ls_log-del_before = space.
           CALL FUNCTION 'BAL_LOG_CREATE'
             EXPORTING

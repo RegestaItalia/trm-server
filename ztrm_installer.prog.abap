@@ -1,5 +1,7 @@
 REPORT ztrm_installer.
 
+TYPE-POOLS abap.
+
 TABLES sscrfields.
 
 *******************************************************************

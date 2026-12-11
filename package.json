@@ -1,6 +1,8 @@
 {
   "scripts": {
-    "lint": "abaplint",
+    "lint": "abaplint && node scripts/check-abap700.mjs",
+    "lint:abaplint": "abaplint",
+    "lint:700": "node scripts/check-abap700.mjs",
     "lint:fix": "abaplint --fix"
   },
   "devDependencies": {
