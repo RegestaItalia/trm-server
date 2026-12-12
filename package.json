@@ -3,7 +3,8 @@
     "lint": "abaplint && node scripts/check-abap700.mjs",
     "lint:abaplint": "abaplint",
     "lint:700": "node scripts/check-abap700.mjs",
-    "lint:fix": "abaplint --fix"
+    "lint:fix": "abaplint --fix",
+    "check:format-only": "node scripts/check-format-only.mjs"
   },
   "devDependencies": {
     "@abaplint/cli": "^2.119.46"
