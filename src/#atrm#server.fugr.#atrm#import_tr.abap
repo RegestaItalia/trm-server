@@ -16,18 +16,16 @@ FUNCTION /atrm/import_tr.
   DATA import TYPE /atrm/cl_transport=>ty_tp_result.
 
   TRY.
-      CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
-      import = go_transport->import(
-          system = system
-          test   = test
-      ).
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
+      import = go_transport->import( system = system
+                                     test   = test ).
       IF import IS NOT INITIAL.
         CALL TRANSFORMATION id
-        SOURCE import = import
-        RESULT XML test_result.
+             SOURCE import = import
+             RESULT XML test_result.
       ENDIF.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

@@ -1,4 +1,4 @@
-FUNCTION /ATRM/DEL_TRANSPORT_TMS.
+FUNCTION /atrm/del_transport_tms.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -12,10 +12,10 @@ FUNCTION /ATRM/DEL_TRANSPORT_TMS.
   PERFORM check_auth.
 
   TRY.
-    CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
-    go_transport->delete_from_tms_queue( system = system ).
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
+      go_transport->delete_from_tms_queue( system = system ).
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

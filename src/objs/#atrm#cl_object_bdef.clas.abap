@@ -1,25 +1,24 @@
 CLASS /atrm/cl_object_bdef DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
-
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
 
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     METHODS read_source_tokens
       RETURNING VALUE(rt_tokens) TYPE string_table.
+
     METHODS append_dependency
-      IMPORTING is_dependency  TYPE /atrm/object_dependency
+      IMPORTING is_dependency   TYPE /atrm/object_dependency
       CHANGING  ct_dependencies TYPE /atrm/object_dependency_t.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_bdef IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA: lt_tokens     TYPE string_table,
           lv_token      TYPE string,
@@ -30,10 +29,7 @@ CLASS /atrm/cl_object_bdef IMPLEMENTATION.
           lv_position   TYPE i,
           ls_dependency TYPE /atrm/object_dependency.
 
-    super->/atrm/if_object~get_dependencies(
-      IMPORTING
-        dependencies = dependencies
-    ).
+    super->/atrm/if_object~get_dependencies( IMPORTING dependencies = dependencies ).
 
     " safety handler: Repository Environment reads the where-used index, which
     " can be missing (e.g. objects imported without an index update). Read the
@@ -41,7 +37,10 @@ CLASS /atrm/cl_object_bdef IMPLEMENTATION.
     lt_tokens = read_source_tokens( ).
     LOOP AT lt_tokens INTO lv_token.
       lv_index = sy-tabix.
-      CLEAR: lv_prev1, lv_prev2, lv_next, ls_dependency.
+      CLEAR: lv_prev1,
+             lv_prev2,
+             lv_next,
+             ls_dependency.
       " no arithmetic in operand positions on 7.00: compute the index first
       IF lv_index > 1.
         lv_position = lv_index - 1.
@@ -57,20 +56,19 @@ CLASS /atrm/cl_object_bdef IMPLEMENTATION.
       TRY.
           IF lv_token = 'CLASS' AND lv_prev1 = 'IN' AND lv_prev2 = 'IMPLEMENTATION'.
             " [managed|unmanaged|...] implementation in class <behavior pool>
-            ls_dependency = get_tadir_dependency( object = 'CLAS' obj_name = lv_next ).
+            ls_dependency = get_tadir_dependency( object   = 'CLAS'
+                                                  obj_name = lv_next ).
           ELSEIF lv_token = 'FOR' AND lv_prev1 = 'BEHAVIOR' AND lv_prev2 = 'DEFINE'.
             " define behavior for <CDS entity>
-            get_cds_dependency(
-              EXPORTING
-                entity     = lv_next
-              IMPORTING
-                dependency = ls_dependency
-            ).
+            get_cds_dependency( EXPORTING entity     = lv_next
+                                IMPORTING dependency = ls_dependency ).
           ELSEIF lv_token = 'TABLE' AND ( lv_prev1 = 'PERSISTENT' OR lv_prev1 = 'DRAFT' ).
             " persistent table <table> / draft table <table>
-            ls_dependency = get_tadir_dependency( object = 'TABL' obj_name = lv_next ).
+            ls_dependency = get_tadir_dependency( object   = 'TABL'
+                                                  obj_name = lv_next ).
           ENDIF.
-          append_dependency( EXPORTING is_dependency = ls_dependency CHANGING ct_dependencies = dependencies ).
+          append_dependency( EXPORTING is_dependency   = ls_dependency
+                             CHANGING  ct_dependencies = dependencies ).
         CATCH /atrm/cx_exception.
           " referenced object not in TADIR
       ENDTRY.
@@ -90,10 +88,8 @@ CLASS /atrm/cl_object_bdef IMPLEMENTATION.
     TRY.
         " the behavior definition source is stored in its BD include
         CALL METHOD ('CL_BDEF_NAME_SERVICE')=>('GET_BD_INCLUDE')
-          EXPORTING
-            i_name    = lv_name
-          RECEIVING
-            r_include = lv_include.
+          EXPORTING i_name    = lv_name
+          RECEIVING r_include = lv_include.
       CATCH cx_root.
         " behavior definitions not available in this release
         RETURN.
@@ -137,11 +133,11 @@ CLASS /atrm/cl_object_bdef IMPLEMENTATION.
   METHOD append_dependency.
     CHECK is_dependency-tabname IS NOT INITIAL.
     READ TABLE ct_dependencies
-      WITH KEY tabname = is_dependency-tabname tabkey = is_dependency-tabkey
-      TRANSPORTING NO FIELDS.
+         WITH KEY tabname = is_dependency-tabname
+                  tabkey  = is_dependency-tabkey
+         TRANSPORTING NO FIELDS.
     CHECK sy-subrc <> 0.
     APPEND is_dependency TO ct_dependencies.
   ENDMETHOD.
-
 ENDCLASS.
 

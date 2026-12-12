@@ -1,20 +1,20 @@
 CLASS /atrm/cl_object_sajc DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_sajc IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
-    FIELD-SYMBOLS: <ls_object_type> TYPE any,
+    FIELD-SYMBOLS: <ls_object_type>  TYPE any,
                    <lv_wb_type_part> TYPE any.
     TYPES:
       BEGIN OF ty_reference,
@@ -33,9 +33,9 @@ CLASS /atrm/cl_object_sajc IMPLEMENTATION.
       ls_dependency  TYPE /atrm/object_dependency.
 
     FIELD-SYMBOLS:
-      <ls_data>      TYPE any,
-      <ls_content>   TYPE any,
-      <lv_obj_name>  TYPE any.
+      <ls_data>     TYPE any,
+      <ls_content>  TYPE any,
+      <lv_obj_name> TYPE any.
 
     TRY.
         CREATE DATA lr_object_type TYPE ('WBOBJTYPE').
@@ -44,54 +44,57 @@ CLASS /atrm/cl_object_sajc IMPLEMENTATION.
         <lv_wb_type_part> = 'SAJC'.
 
         CALL METHOD ('CL_WB_OBJECT_OPERATOR')=>('CREATE_INSTANCE')
-          EXPORTING object_type = <ls_object_type> object_key = me->key-obj_name
-          RECEIVING result = lo_operator.
+          EXPORTING object_type = <ls_object_type>
+                    object_key  = me->key-obj_name
+          RECEIVING result      = lo_operator.
         CALL METHOD lo_operator->('IF_WB_OBJECT_OPERATOR~READ')
-          EXPORTING version = 'A' data_selection = 'AL'
+          EXPORTING version        = 'A'
+                    data_selection = 'AL'
           IMPORTING eo_object_data = lo_data_model.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_DATATYPE_NAME')
           EXPORTING p_data_selection = 'AL'
-          RECEIVING result = lv_data_type.
+          RECEIVING result           = lv_data_type.
         CHECK lv_data_type IS NOT INITIAL.
 
         CREATE DATA lr_data TYPE (lv_data_type).
         ASSIGN lr_data->* TO <ls_data>.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_SELECTED_DATA')
           EXPORTING p_data_selection = 'AL'
-          IMPORTING p_data = <ls_data>.
+          IMPORTING p_data           = <ls_data>.
 
         ASSIGN COMPONENT 'CONTENT' OF STRUCTURE <ls_data> TO <ls_content>.
         IF sy-subrc <> 0.
           ASSIGN <ls_data> TO <ls_content>.
         ENDIF.
 
-        ls_reference-path = 'GENERAL_INFORMATION-CLASS_NAME'.
+        ls_reference-path   = 'GENERAL_INFORMATION-CLASS_NAME'.
         ls_reference-object = 'CLAS'.
         APPEND ls_reference TO lt_references.
-        ls_reference-path = 'GENERAL_INFORMATION-PROGRAM_NAME'.
+        ls_reference-path   = 'GENERAL_INFORMATION-PROGRAM_NAME'.
         ls_reference-object = 'PROG'.
         APPEND ls_reference TO lt_references.
-        ls_reference-path = 'EXIT_CLASSES-CHECK'.
+        ls_reference-path   = 'EXIT_CLASSES-CHECK'.
         ls_reference-object = 'CLAS'.
         APPEND ls_reference TO lt_references.
-        ls_reference-path = 'EXIT_CLASSES-VALUE_HELP'.
+        ls_reference-path   = 'EXIT_CLASSES-VALUE_HELP'.
         ls_reference-object = 'CLAS'.
         APPEND ls_reference TO lt_references.
-        ls_reference-path = 'EXIT_CLASSES-NOTIFICATION'.
+        ls_reference-path   = 'EXIT_CLASSES-NOTIFICATION'.
         ls_reference-object = 'CLAS'.
         APPEND ls_reference TO lt_references.
 
         LOOP AT lt_references INTO ls_reference.
           UNASSIGN <lv_obj_name>.
           ASSIGN COMPONENT ls_reference-path OF STRUCTURE <ls_content>
-            TO <lv_obj_name>.
+                 TO <lv_obj_name>.
           CHECK sy-subrc = 0.
           CHECK <lv_obj_name> IS NOT INITIAL.
 
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = ls_reference-object obj_name = <lv_obj_name>
+                EXPORTING object     = ls_reference-object
+                          obj_name   = <lv_obj_name>
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -102,6 +105,5 @@ CLASS /atrm/cl_object_sajc IMPLEMENTATION.
         " optional application job API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.
 

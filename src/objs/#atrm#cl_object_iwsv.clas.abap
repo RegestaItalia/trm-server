@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_iwsv DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_iwsv IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name       TYPE sobj_name,
@@ -41,13 +41,11 @@ CLASS /atrm/cl_object_iwsv IMPLEMENTATION.
       ''' AND VERSION = ''' lv_version '''' INTO lv_where.
 
     CALL METHOD append_table_dependencies
-      EXPORTING
-        table_name   = '/IWBEP/I_MGW_SRH'
-        where_clause = lv_where
-        object_field = 'CLASS_NAME'
-        object_type  = 'CLAS'
-      CHANGING
-        dependencies = dependencies.
+      EXPORTING table_name   = '/IWBEP/I_MGW_SRH'
+                where_clause = lv_where
+                object_field = 'CLASS_NAME'
+                object_type  = 'CLAS'
+      CHANGING  dependencies = dependencies.
 
     " Assigned models: TADIR name = model name (32 characters) + version (4)
     CONCATENATE 'GROUP_TECH_NAME = ''' lv_id
@@ -70,7 +68,8 @@ CLASS /atrm/cl_object_iwsv IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = 'IWMO' obj_name = lv_model_name
+                EXPORTING object     = 'IWMO'
+                          obj_name   = lv_model_name
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -81,8 +80,8 @@ CLASS /atrm/cl_object_iwsv IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
-
 ENDCLASS.

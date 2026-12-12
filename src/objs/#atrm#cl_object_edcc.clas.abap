@@ -1,20 +1,20 @@
 CLASS /atrm/cl_object_edcc DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_edcc IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
-    FIELD-SYMBOLS: <ls_object_type> TYPE any,
+    FIELD-SYMBOLS: <ls_object_type>  TYPE any,
                    <lv_wb_type_part> TYPE any.
     DATA:
       lr_object_type TYPE REF TO data,
@@ -29,11 +29,11 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
       ls_dependency  TYPE /atrm/object_dependency.
 
     FIELD-SYMBOLS:
-      <ls_data>      TYPE any,
-      <ls_content>   TYPE any,
-      <lt_items>     TYPE ANY TABLE,
-      <ls_item>      TYPE any,
-      <lv_value>     TYPE any.
+      <ls_data>    TYPE any,
+      <ls_content> TYPE any,
+      <lt_items>   TYPE ANY TABLE,
+      <ls_item>    TYPE any,
+      <lv_value>   TYPE any.
 
     TRY.
         CREATE DATA lr_object_type TYPE ('WBOBJTYPE').
@@ -42,21 +42,23 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
         <lv_wb_type_part> = 'EDCC'.
 
         CALL METHOD ('CL_WB_OBJECT_OPERATOR')=>('CREATE_INSTANCE')
-          EXPORTING object_type = <ls_object_type> object_key = me->key-obj_name
-          RECEIVING result = lo_operator.
+          EXPORTING object_type = <ls_object_type>
+                    object_key  = me->key-obj_name
+          RECEIVING result      = lo_operator.
         CALL METHOD lo_operator->('IF_WB_OBJECT_OPERATOR~READ')
-          EXPORTING version = 'A' data_selection = 'AL'
+          EXPORTING version        = 'A'
+                    data_selection = 'AL'
           IMPORTING eo_object_data = lo_data_model.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_DATATYPE_NAME')
           EXPORTING p_data_selection = 'AL'
-          RECEIVING result = lv_data_type.
+          RECEIVING result           = lv_data_type.
         CHECK lv_data_type IS NOT INITIAL.
 
         CREATE DATA lr_data TYPE (lv_data_type).
         ASSIGN lr_data->* TO <ls_data>.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_SELECTED_DATA')
           EXPORTING p_data_selection = 'AL'
-          IMPORTING p_data = <ls_data>.
+          IMPORTING p_data           = <ls_data>.
 
         ASSIGN COMPONENT 'CONTENT' OF STRUCTURE <ls_data> TO <ls_content>.
         IF sy-subrc <> 0.
@@ -64,7 +66,7 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
         ENDIF.
 
         ASSIGN COMPONENT 'ADDITIONAL_SELECTION_FIELDS'
-          OF STRUCTURE <ls_content> TO <lt_items>.
+               OF STRUCTURE <ls_content> TO <lt_items>.
         IF sy-subrc = 0.
           LOOP AT <lt_items> ASSIGNING <ls_item>.
             UNASSIGN <lv_value>.
@@ -77,7 +79,7 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
 
         UNASSIGN <lt_items>.
         ASSIGN COMPONENT 'TAX_AUTHORITY_TABLES'
-          OF STRUCTURE <ls_content> TO <lt_items>.
+               OF STRUCTURE <ls_content> TO <lt_items>.
         IF sy-subrc = 0.
           LOOP AT <lt_items> ASSIGNING <ls_item>.
             UNASSIGN <lv_value>.
@@ -90,18 +92,18 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
 
         UNASSIGN <lt_items>.
         ASSIGN COMPONENT 'COMPARISON_TYPES_AND_EVENTS-COMPARISON_TYPES'
-          OF STRUCTURE <ls_content> TO <lt_items>.
+               OF STRUCTURE <ls_content> TO <lt_items>.
         IF sy-subrc = 0.
           LOOP AT <lt_items> ASSIGNING <ls_item>.
             UNASSIGN <lv_value>.
             ASSIGN COMPONENT 'IMPLEMENTING_CLASS'
-              OF STRUCTURE <ls_item> TO <lv_value>.
+                   OF STRUCTURE <ls_item> TO <lv_value>.
             IF sy-subrc = 0 AND <lv_value> IS NOT INITIAL.
               APPEND <lv_value> TO lt_classes.
             ENDIF.
             UNASSIGN <lv_value>.
             ASSIGN COMPONENT 'DATA_SOURCE'
-              OF STRUCTURE <ls_item> TO <lv_value>.
+                   OF STRUCTURE <ls_item> TO <lv_value>.
             IF sy-subrc = 0 AND <lv_value> IS NOT INITIAL.
               APPEND <lv_value> TO lt_entities.
             ENDIF.
@@ -110,12 +112,12 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
 
         UNASSIGN <lt_items>.
         ASSIGN COMPONENT 'COMPARISON_TYPES_AND_EVENTS-INCONSISTENCY_CATEGORIES'
-          OF STRUCTURE <ls_content> TO <lt_items>.
+               OF STRUCTURE <ls_content> TO <lt_items>.
         IF sy-subrc = 0.
           LOOP AT <lt_items> ASSIGNING <ls_item>.
             UNASSIGN <lv_value>.
             ASSIGN COMPONENT 'COUNTRY_VIEW_EXTENSION'
-              OF STRUCTURE <ls_item> TO <lv_value>.
+                   OF STRUCTURE <ls_item> TO <lv_value>.
             IF sy-subrc = 0 AND <lv_value> IS NOT INITIAL.
               APPEND <lv_value> TO lt_entities.
             ENDIF.
@@ -126,7 +128,8 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = 'CLAS' obj_name = lv_obj_name
+                EXPORTING object     = 'CLAS'
+                          obj_name   = lv_obj_name
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -138,7 +141,8 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = 'TABL' obj_name = lv_obj_name
+                EXPORTING object     = 'TABL'
+                          obj_name   = lv_obj_name
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -150,7 +154,7 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_entity_dependency
-                EXPORTING entity = lv_obj_name
+                EXPORTING entity     = lv_obj_name
                 IMPORTING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -161,6 +165,5 @@ CLASS /atrm/cl_object_edcc IMPLEMENTATION.
         " optional electronic document consistency API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.
 

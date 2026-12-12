@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_wdyn DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_wdyn IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name       TYPE string,
@@ -23,8 +23,7 @@ CLASS /atrm/cl_object_wdyn IMPLEMENTATION.
       lv_shlp       TYPE sobj_name,
       ls_dependency TYPE /atrm/object_dependency.
 
-    super->/atrm/if_object~get_dependencies(
-      IMPORTING dependencies = dependencies ).
+    super->/atrm/if_object~get_dependencies( IMPORTING dependencies = dependencies ).
 
     lv_name = me->key-obj_name.
     REPLACE ALL OCCURRENCES OF `'` IN lv_name WITH `''`.
@@ -43,7 +42,8 @@ CLASS /atrm/cl_object_wdyn IMPLEMENTATION.
       TRY.
           CLEAR ls_dependency.
           CALL METHOD get_tadir_dependency
-            EXPORTING object = 'SHLP' obj_name = lv_shlp
+            EXPORTING object     = 'SHLP'
+                      obj_name   = lv_shlp
             RECEIVING dependency = ls_dependency.
           APPEND ls_dependency TO dependencies.
         CATCH cx_root.
@@ -51,8 +51,8 @@ CLASS /atrm/cl_object_wdyn IMPLEMENTATION.
       ENDTRY.
     ENDLOOP.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
-
 ENDCLASS.

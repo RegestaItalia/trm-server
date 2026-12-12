@@ -1,4 +1,4 @@
-FUNCTION /ATRM/LOG_ACTION_OUTPUT.
+FUNCTION /atrm/log_action_output.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -15,9 +15,8 @@ FUNCTION /ATRM/LOG_ACTION_OUTPUT.
   PERFORM check_auth.
   TRY.
       CALL METHOD ('/ATRM/CL_ACTION_OUTPUT')=>('ADD_LINES')
-        EXPORTING
-          iv_action_id = action_id
-          it_lines = lines.
+        EXPORTING iv_action_id = action_id
+                  it_lines     = lines.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.

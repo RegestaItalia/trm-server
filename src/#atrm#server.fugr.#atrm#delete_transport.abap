@@ -1,4 +1,4 @@
-FUNCTION /ATRM/DELETE_TRANSPORT.
+FUNCTION /atrm/delete_transport.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -11,10 +11,10 @@ FUNCTION /ATRM/DELETE_TRANSPORT.
   PERFORM check_auth.
 
   TRY.
-    CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
-    go_transport->delete( ).
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
+      go_transport->delete( ).
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

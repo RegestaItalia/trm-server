@@ -45,8 +45,10 @@ CLASS lcl_events DEFINITION.
   PUBLIC SECTION.
     CLASS-METHODS on_link_click FOR EVENT link_click OF cl_salv_events_tree
       IMPORTING columnname node_key.
+
     CLASS-METHODS on_double_click FOR EVENT double_click OF cl_salv_events_tree
       IMPORTING columnname node_key.
+
     CLASS-METHODS open
       IMPORTING iv_node_key   TYPE salv_de_node_key
                 iv_columnname TYPE lvc_fname.
@@ -65,16 +67,14 @@ START-OF-SELECTION.
   ENDIF.
 
   CALL METHOD /atrm/cl_action_log_reader=>read
-    EXPORTING
-      ir_session    = s_sess[]
-      ir_action     = s_action[]
-      ir_package    = s_pkg[]
-      ir_user       = s_user[]
-      ir_date       = s_date[]
-    IMPORTING
-      et_actions    = gt_actions
-      et_transports = gt_transports
-      et_events     = gt_events.
+    EXPORTING ir_session    = s_sess[]
+              ir_action     = s_action[]
+              ir_package    = s_pkg[]
+              ir_user       = s_user[]
+              ir_date       = s_date[]
+    IMPORTING et_actions    = gt_actions
+              et_transports = gt_transports
+              et_events     = gt_events.
   IF gt_actions IS INITIAL.
     MESSAGE 'No TRM actions found'(e02) TYPE 'S' DISPLAY LIKE 'W'.
     RETURN.
@@ -84,16 +84,19 @@ START-OF-SELECTION.
 
 CLASS lcl_events IMPLEMENTATION.
   METHOD on_link_click.
-    open( iv_node_key = node_key iv_columnname = columnname ).
+    open( iv_node_key   = node_key
+          iv_columnname = columnname ).
   ENDMETHOD.
 
   METHOD on_double_click.
     " A double-click on a transport row opens its contents.
-    open( iv_node_key = node_key iv_columnname = gc_col_contents ).
+    open( iv_node_key   = node_key
+          iv_columnname = gc_col_contents ).
   ENDMETHOD.
 
   METHOD open.
     DATA ls_target TYPE ty_node_target.
+
     READ TABLE gt_node_targets INTO ls_target WITH TABLE KEY node_key = iv_node_key.
     IF sy-subrc <> 0.
       RETURN.
@@ -108,26 +111,27 @@ CLASS lcl_events IMPLEMENTATION.
           RETURN.
         ENDIF.
         CALL FUNCTION 'TR_DISPLAY_REQUEST'
-          EXPORTING
-            i_trkorr = ls_target-trkorr.
+          EXPORTING i_trkorr = ls_target-trkorr.
       WHEN gc_col_monitor.
         CALL FUNCTION 'TMS_UI_IMPORT_MONITOR'
-          EXPORTING
-            iv_system   = ls_target-system
-            iv_tpstatid = ls_target-tpstat_key.
+          EXPORTING iv_system   = ls_target-system
+                    iv_tpstatid = ls_target-tpstat_key.
       WHEN gc_col_full_log.
         PERFORM display_full_log USING ls_target-lognumber.
     ENDCASE.
   ENDMETHOD.
 ENDCLASS.
 
-FORM format_ts USING iv_ts TYPE timestampl CHANGING cv_text TYPE ty_out-at.
+FORM format_ts USING    iv_ts   TYPE timestampl
+               CHANGING cv_text TYPE ty_out-at.
+
   DATA: lv_ts       TYPE timestamp,
         lv_date     TYPE d,
         lv_time     TYPE t,
         lv_dtext    TYPE c LENGTH 10,
         lv_ttext    TYPE c LENGTH 8,
         lv_timezone TYPE sy-zonlo.
+
   CLEAR cv_text.
   IF iv_ts IS INITIAL.
     RETURN.
@@ -144,8 +148,10 @@ FORM format_ts USING iv_ts TYPE timestampl CHANGING cv_text TYPE ty_out-at.
   CONCATENATE lv_dtext lv_ttext INTO cv_text SEPARATED BY space.
 ENDFORM.
 
-FORM status_text USING iv_status TYPE /atrm/log_status
-                 CHANGING cv_text TYPE ty_out-status cv_icon TYPE salv_de_tree_image.
+FORM status_text USING    iv_status TYPE /atrm/log_status
+                 CHANGING cv_text   TYPE ty_out-status
+                          cv_icon   TYPE salv_de_tree_image.
+
   CASE iv_status.
     WHEN 'S'.
       cv_text = 'Success'(s01).
@@ -162,7 +168,9 @@ FORM status_text USING iv_status TYPE /atrm/log_status
   ENDCASE.
 ENDFORM.
 
-FORM event_text USING iv_event TYPE /atrm/log_event CHANGING cv_text TYPE ty_out-status.
+FORM event_text USING    iv_event TYPE /atrm/log_event
+                CHANGING cv_text  TYPE ty_out-status.
+
   CASE iv_event.
     WHEN 'CREATE'.
       cv_text = 'Created'(v01).
@@ -183,34 +191,35 @@ FORM event_text USING iv_event TYPE /atrm/log_event CHANGING cv_text TYPE ty_out
   ENDCASE.
 ENDFORM.
 
-FORM add_node USING iv_parent TYPE salv_de_node_key
-                    is_out TYPE ty_out
-                    iv_text TYPE clike
-                    iv_icon TYPE salv_de_tree_image
-              CHANGING cv_key TYPE salv_de_node_key.
+FORM add_node
+  USING    iv_parent TYPE salv_de_node_key
+           is_out    TYPE ty_out
+           iv_text   TYPE clike
+           iv_icon   TYPE salv_de_tree_image
+  CHANGING cv_key    TYPE salv_de_node_key.
+
   DATA: lo_nodes TYPE REF TO cl_salv_nodes,
         lo_node  TYPE REF TO cl_salv_node,
         lv_text  TYPE lvc_value,
         lx_error TYPE REF TO cx_salv_msg.
+
   lo_nodes = go_tree->get_nodes( ).
   lv_text = iv_text.
   TRY.
       IF iv_parent IS INITIAL.
-        lo_node = lo_nodes->add_node(
-          related_node = ''
-          relationship = cl_gui_column_tree=>relat_last_child
-          data_row = is_out
-          text = lv_text
-          collapsed_icon = iv_icon
-          expanded_icon = iv_icon ).
+        lo_node = lo_nodes->add_node( related_node   = ''
+                                      relationship   = cl_gui_column_tree=>relat_last_child
+                                      data_row       = is_out
+                                      text           = lv_text
+                                      collapsed_icon = iv_icon
+                                      expanded_icon  = iv_icon ).
       ELSE.
-        lo_node = lo_nodes->add_node(
-          related_node = iv_parent
-          relationship = cl_gui_column_tree=>relat_last_child
-          data_row = is_out
-          text = lv_text
-          collapsed_icon = iv_icon
-          expanded_icon = iv_icon ).
+        lo_node = lo_nodes->add_node( related_node   = iv_parent
+                                      relationship   = cl_gui_column_tree=>relat_last_child
+                                      data_row       = is_out
+                                      text           = lv_text
+                                      collapsed_icon = iv_icon
+                                      expanded_icon  = iv_icon ).
       ENDIF.
       cv_key = lo_node->get_key( ).
     CATCH cx_salv_msg INTO lx_error.
@@ -220,13 +229,15 @@ ENDFORM.
 
 " Makes the filled link columns of a node clickable and records what they open.
 FORM add_links USING iv_node_key TYPE salv_de_node_key
-                     is_out TYPE ty_out
-                     is_target TYPE ty_node_target.
+                     is_out      TYPE ty_out
+                     is_target   TYPE ty_node_target.
+
   DATA: lo_nodes  TYPE REF TO cl_salv_nodes,
         lo_node   TYPE REF TO cl_salv_node,
         lo_item   TYPE REF TO cl_salv_item,
         ls_target TYPE ty_node_target,
         lv_icon   TYPE salv_de_tree_image.
+
   ls_target = is_target.
   ls_target-node_key = iv_node_key.
   INSERT ls_target INTO TABLE gt_node_targets.
@@ -255,7 +266,9 @@ FORM add_links USING iv_node_key TYPE salv_de_node_key
   ENDTRY.
 ENDFORM.
 
-FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_key.
+FORM add_action USING is_action TYPE /atrm/log_act
+                      iv_parent TYPE salv_de_node_key.
+
   DATA: ls_out       TYPE ty_out,
         ls_child     TYPE /atrm/log_act,
         ls_transport TYPE /atrm/cl_action_log_reader=>ty_transport,
@@ -270,11 +283,15 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
         lv_evnode    TYPE salv_de_node_key.
 
   CLEAR ls_out.
-  PERFORM format_ts USING is_action-started_at CHANGING ls_out-at.
+  PERFORM format_ts USING    is_action-started_at
+                    CHANGING ls_out-at.
   ls_out-username = is_action-created_by.
-  PERFORM status_text USING is_action-status CHANGING ls_out-status lv_icon.
+  PERFORM status_text USING    is_action-status
+                      CHANGING ls_out-status
+                               lv_icon.
   IF is_action-ended_at IS NOT INITIAL.
-    PERFORM format_ts USING is_action-ended_at CHANGING lv_ended.
+    PERFORM format_ts USING    is_action-ended_at
+                      CHANGING lv_ended.
     CONCATENATE 'Ended'(t01) lv_ended INTO ls_out-detail SEPARATED BY space.
   ENDIF.
   " The full output of an action is kept for a few days, under the action that started the session's work.
@@ -289,17 +306,25 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
   IF is_action-version IS NOT INITIAL.
     CONCATENATE lv_text is_action-version INTO lv_text SEPARATED BY space.
   ENDIF.
-  PERFORM add_node USING iv_parent ls_out lv_text lv_icon CHANGING lv_action.
+  PERFORM add_node
+    USING    iv_parent
+             ls_out
+             lv_text
+             lv_icon
+    CHANGING lv_action.
   IF lv_lognumber IS NOT INITIAL.
     CLEAR ls_target.
     ls_target-lognumber = lv_lognumber.
-    PERFORM add_links USING lv_action ls_out ls_target.
+    PERFORM add_links USING lv_action
+                            ls_out
+                            ls_target.
   ENDIF.
 
   LOOP AT gt_transports INTO ls_transport WHERE action_id = is_action-action_id.
     CLEAR ls_out.
-    PERFORM format_ts USING ls_transport-linked_at CHANGING ls_out-at.
-    ls_out-role = ls_transport-role.
+    PERFORM format_ts USING    ls_transport-linked_at
+                      CHANGING ls_out-at.
+    ls_out-role   = ls_transport-role.
     ls_out-detail = ls_transport-as4text.
     IF ls_transport-exists = abap_false.
       ls_out-status = 'No longer exists'(t02).
@@ -319,22 +344,31 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
     ENDIF.
     ls_out-monitor = 'Import monitor'(l02).
     lv_text = ls_transport-trkorr.
-    PERFORM add_node USING lv_action ls_out lv_text lv_icon CHANGING lv_trnode.
+    PERFORM add_node
+      USING    lv_action
+               ls_out
+               lv_text
+               lv_icon
+      CHANGING lv_trnode.
     CLEAR ls_target.
     ls_target-trkorr = ls_transport-trkorr.
     ls_target-exists = ls_transport-exists.
     ls_target-system = sy-sysid.
-    PERFORM add_links USING lv_trnode ls_out ls_target.
+    PERFORM add_links USING lv_trnode
+                            ls_out
+                            ls_target.
 
     LOOP AT gt_events INTO ls_event
-      WHERE action_id = is_action-action_id AND trkorr = ls_transport-trkorr.
+         WHERE action_id = is_action-action_id AND trkorr = ls_transport-trkorr.
       CLEAR ls_out.
-      PERFORM format_ts USING ls_event-event_at CHANGING ls_out-at.
+      PERFORM format_ts USING    ls_event-event_at
+                        CHANGING ls_out-at.
       ls_out-username = ls_event-username.
-      ls_out-target = ls_event-target.
-      ls_out-retcode = ls_event-retcode.
-      ls_out-source = ls_event-source.
-      PERFORM event_text USING ls_event-event CHANGING ls_out-status.
+      ls_out-target   = ls_event-target.
+      ls_out-retcode  = ls_event-retcode.
+      ls_out-source   = ls_event-source.
+      PERFORM event_text USING    ls_event-event
+                         CHANGING ls_out-status.
       IF ls_event-outside = abap_true.
         ls_out-detail = 'After the TRM action ended'(t05).
         lv_icon = icon_warning.
@@ -349,20 +383,28 @@ FORM add_action USING is_action TYPE /atrm/log_act iv_parent TYPE salv_de_node_k
         ls_out-monitor = 'Import monitor'(l02).
       ENDIF.
       lv_text = ls_out-status.
-      PERFORM add_node USING lv_trnode ls_out lv_text lv_icon CHANGING lv_evnode.
+      PERFORM add_node
+        USING    lv_trnode
+                 ls_out
+                 lv_text
+                 lv_icon
+        CHANGING lv_evnode.
       IF ls_out-monitor IS NOT INITIAL.
         CLEAR ls_target.
-        ls_target-trkorr = ls_transport-trkorr.
-        ls_target-exists = ls_transport-exists.
-        ls_target-system = ls_event-target.
+        ls_target-trkorr     = ls_transport-trkorr.
+        ls_target-exists     = ls_transport-exists.
+        ls_target-system     = ls_event-target.
         ls_target-tpstat_key = ls_event-tpstat_key.
-        PERFORM add_links USING lv_evnode ls_out ls_target.
+        PERFORM add_links USING lv_evnode
+                                ls_out
+                                ls_target.
       ENDIF.
     ENDLOOP.
   ENDLOOP.
 
   LOOP AT gt_actions INTO ls_child WHERE parent_action_id = is_action-action_id.
-    PERFORM add_action USING ls_child lv_action.
+    PERFORM add_action USING ls_child
+                             lv_action.
   ENDLOOP.
 ENDFORM.
 
@@ -375,9 +417,9 @@ FORM display_full_log USING iv_lognumber TYPE balognr.
   FIELD-SYMBOLS <ls_fcat> TYPE bal_s_fcat.
 
   AUTHORITY-CHECK OBJECT 'S_APPL_LOG'
-    ID 'ACTVT' FIELD '03'
-    ID 'ALG_OBJECT' FIELD /atrm/cl_action_output=>c_object
-    ID 'ALG_SUBOBJ' FIELD /atrm/cl_action_output=>c_subobject.
+                  ID 'ACTVT' FIELD '03'
+                  ID 'ALG_OBJECT' FIELD /atrm/cl_action_output=>c_object
+                  ID 'ALG_SUBOBJ' FIELD /atrm/cl_action_output=>c_subobject.
   IF sy-subrc <> 0.
     MESSAGE 'Not authorized to display the full log (S_APPL_LOG)'(e03) TYPE 'S' DISPLAY LIKE 'E'.
     RETURN.
@@ -385,20 +427,16 @@ FORM display_full_log USING iv_lognumber TYPE balognr.
 
   APPEND iv_lognumber TO lt_lognumbers.
   CALL FUNCTION 'BAL_DB_LOAD'
-    EXPORTING
-      i_t_lognumber  = lt_lognumbers
-    IMPORTING
-      e_t_log_handle = lt_handles
-    EXCEPTIONS
-      OTHERS         = 1.
+    EXPORTING  i_t_lognumber  = lt_lognumbers
+    IMPORTING  e_t_log_handle = lt_handles
+    EXCEPTIONS OTHERS         = 1.
   IF sy-subrc <> 0 OR lt_handles IS INITIAL.
     MESSAGE 'The full log no longer exists'(e04) TYPE 'S' DISPLAY LIKE 'W'.
     RETURN.
   ENDIF.
 
   CALL FUNCTION 'BAL_DSP_PROFILE_SINGLE_LOG_GET'
-    IMPORTING
-      e_s_display_profile = ls_profile.
+    IMPORTING e_s_display_profile = ls_profile.
   " Layouts of the message list are saved for this report.
   ls_profile-disvariant-report = sy-repid.
   ls_profile-disvariant-handle = 'LOG'.
@@ -407,22 +445,18 @@ FORM display_full_log USING iv_lognumber TYPE balognr.
     <ls_fcat>-outputlen = /atrm/cl_action_output=>c_max_msg_length.
   ENDLOOP.
   CALL FUNCTION 'BAL_DSP_LOG_DISPLAY'
-    EXPORTING
-      i_s_display_profile = ls_profile
-      i_t_log_handle      = lt_handles
-    EXCEPTIONS
-      OTHERS              = 1.
+    EXPORTING  i_s_display_profile = ls_profile
+               i_t_log_handle      = lt_handles
+    EXCEPTIONS OTHERS              = 1.
   IF sy-subrc <> 0.
     MESSAGE ID sy-msgid TYPE 'S' NUMBER sy-msgno
-      WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4 DISPLAY LIKE 'E'.
+            WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4 DISPLAY LIKE 'E'.
   ENDIF.
 
   LOOP AT lt_handles INTO lv_handle.
     CALL FUNCTION 'BAL_LOG_REFRESH'
-      EXPORTING
-        i_log_handle = lv_handle
-      EXCEPTIONS
-        OTHERS       = 1.                               "#EC CI_SUBRC
+      EXPORTING  i_log_handle = lv_handle
+      EXCEPTIONS OTHERS       = 1.                               "#EC CI_SUBRC
   ENDLOOP.
 ENDFORM.
 
@@ -459,13 +493,12 @@ FORM display_tree.
   ENDLOOP.
   SORT lt_sessions BY started_at DESCENDING.
 
-  CLEAR: gt_out, gt_node_targets.
+  CLEAR: gt_out,
+         gt_node_targets.
   TRY.
       CALL METHOD cl_salv_tree=>factory
-        IMPORTING
-          r_salv_tree = go_tree
-        CHANGING
-          t_table     = gt_out.
+        IMPORTING r_salv_tree = go_tree
+        CHANGING  t_table     = gt_out.
     CATCH cx_salv_error INTO lx_error.
       MESSAGE lx_error TYPE 'E'.
   ENDTRY.
@@ -479,25 +512,86 @@ FORM display_tree.
 
   " Widths are wider than the values: proportional fonts render wider than the character count.
   lo_columns = go_tree->get_columns( ).
-  PERFORM set_column_texts USING lo_columns 'AT' 'Time'(c01) 'Time'(c01) 32.
-  PERFORM set_column_texts USING lo_columns 'USERNAME' '' '' 14.
-  PERFORM set_column_texts USING lo_columns 'STATUS' 'Status / event'(c02) 'Status'(c03) 28.
-  PERFORM set_column_texts USING lo_columns 'ROLE' '' '' 11.
-  PERFORM set_column_texts USING lo_columns 'TARGET' '' '' 11.
-  PERFORM set_column_texts USING lo_columns 'RETCODE' '' '' 9.
-  PERFORM set_column_texts USING lo_columns 'SOURCE' 'Source'(c04) 'Source'(c04) 10.
-  PERFORM set_column_texts USING lo_columns gc_col_contents 'Contents'(l01) 'Contents'(l01) 16.
-  PERFORM set_column_texts USING lo_columns gc_col_monitor 'Import monitor'(l02) 'Monitor'(c06) 22.
-  PERFORM set_column_texts USING lo_columns gc_col_full_log 'Full log'(l03) 'Full log'(l03) 14.
-  PERFORM set_column_texts USING lo_columns 'DETAIL' 'Details'(c05) 'Details'(c05) 60.
+  PERFORM set_column_texts
+    USING lo_columns
+          'AT'
+          'Time'(c01)
+          'Time'(c01)
+          32.
+  PERFORM set_column_texts
+    USING lo_columns
+          'USERNAME'
+          ''
+          ''
+          14.
+  PERFORM set_column_texts
+    USING lo_columns
+          'STATUS'
+          'Status / event'(c02)
+          'Status'(c03)
+          28.
+  PERFORM set_column_texts
+    USING lo_columns
+          'ROLE'
+          ''
+          ''
+          11.
+  PERFORM set_column_texts
+    USING lo_columns
+          'TARGET'
+          ''
+          ''
+          11.
+  PERFORM set_column_texts
+    USING lo_columns
+          'RETCODE'
+          ''
+          ''
+          9.
+  PERFORM set_column_texts
+    USING lo_columns
+          'SOURCE'
+          'Source'(c04)
+          'Source'(c04)
+          10.
+  PERFORM set_column_texts
+    USING lo_columns
+          gc_col_contents
+          'Contents'(l01)
+          'Contents'(l01)
+          16.
+  PERFORM set_column_texts
+    USING lo_columns
+          gc_col_monitor
+          'Import monitor'(l02)
+          'Monitor'(c06)
+          22.
+  PERFORM set_column_texts
+    USING lo_columns
+          gc_col_full_log
+          'Full log'(l03)
+          'Full log'(l03)
+          14.
+  PERFORM set_column_texts
+    USING lo_columns
+          'DETAIL'
+          'Details'(c05)
+          'Details'(c05)
+          60.
 
   LOOP AT lt_sessions INTO ls_session.
     CLEAR ls_out.
-    PERFORM format_ts USING ls_session-started_at CHANGING ls_out-at.
+    PERFORM format_ts USING    ls_session-started_at
+                      CHANGING ls_out-at.
     ls_out-username = ls_session-created_by.
     lv_text = ls_session-session_id.
     lv_icon = icon_history.
-    PERFORM add_node USING lv_root ls_out lv_text lv_icon CHANGING lv_node.
+    PERFORM add_node
+      USING    lv_root
+               ls_out
+               lv_text
+               lv_icon
+      CHANGING lv_node.
     LOOP AT gt_actions INTO ls_action WHERE session_id = ls_session-session_id.
       " Nested actions hang under their parent when it is in the selection.
       IF ls_action-parent_action_id IS NOT INITIAL.
@@ -506,7 +600,8 @@ FORM display_tree.
           CONTINUE.
         ENDIF.
       ENDIF.
-      PERFORM add_action USING ls_action lv_node.
+      PERFORM add_action USING ls_action
+                               lv_node.
     ENDLOOP.
   ENDLOOP.
 
@@ -519,16 +614,19 @@ FORM display_tree.
   go_tree->display( ).
 ENDFORM.
 
-FORM set_column_texts USING io_columns TYPE REF TO cl_salv_columns_tree
-                            iv_name TYPE lvc_fname
-                            iv_long TYPE clike
-                            iv_short TYPE clike
-                            iv_length TYPE i.
+FORM set_column_texts
+  USING io_columns TYPE REF TO cl_salv_columns_tree
+        iv_name    TYPE lvc_fname
+        iv_long    TYPE clike
+        iv_short   TYPE clike
+        iv_length  TYPE i.
+
   DATA: lo_column TYPE REF TO cl_salv_column,
         lv_long   TYPE scrtext_l,
         lv_medium TYPE scrtext_m,
         lv_short  TYPE scrtext_s,
         lv_length TYPE lvc_outlen.
+
   " SALV texts are typed: text symbols must be moved to their types first.
   lv_long = iv_long.
   lv_medium = iv_long.

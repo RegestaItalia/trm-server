@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_chkv DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_chkv IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name       TYPE string,
@@ -41,16 +41,15 @@ CLASS /atrm/cl_object_chkv IMPLEMENTATION.
     LOOP AT lt_contents INTO lv_content.
       " Checks included in the variant
       FIND ALL OCCURRENCES OF REGEX `<[^>]*checkObject\s[^>]*adtcore:name="([^"]+)"`
-        IN lv_content RESULTS lt_results.
+           IN lv_content RESULTS lt_results.
       LOOP AT lt_results INTO ls_result.
         READ TABLE ls_result-submatches INTO ls_submatch INDEX 1.
         CHECK sy-subrc = 0.
         lv_value = lv_content+ls_submatch-offset(ls_submatch-length).
         lv_obj_name = lv_value.
         TRY.
-            ls_dependency = get_tadir_dependency(
-              object   = 'CHKO'
-              obj_name = lv_obj_name ).
+            ls_dependency = get_tadir_dependency( object   = 'CHKO'
+                                                  obj_name = lv_obj_name ).
             APPEND ls_dependency TO dependencies.
           CATCH cx_root.
             " check may not exist in the target system
@@ -59,7 +58,7 @@ CLASS /atrm/cl_object_chkv IMPLEMENTATION.
 
       " Referenced (base) check variant
       FIND ALL OCCURRENCES OF REGEX `<[^>]*referencedVariant>([^<]+)<`
-        IN lv_content RESULTS lt_results.
+           IN lv_content RESULTS lt_results.
       LOOP AT lt_results INTO ls_result.
         READ TABLE ls_result-submatches INTO ls_submatch INDEX 1.
         CHECK sy-subrc = 0.
@@ -67,9 +66,8 @@ CLASS /atrm/cl_object_chkv IMPLEMENTATION.
         CONDENSE lv_value.
         lv_obj_name = lv_value.
         TRY.
-            ls_dependency = get_tadir_dependency(
-              object   = 'CHKV'
-              obj_name = lv_obj_name ).
+            ls_dependency = get_tadir_dependency( object   = 'CHKV'
+                                                  obj_name = lv_obj_name ).
             APPEND ls_dependency TO dependencies.
           CATCH cx_root.
             " referenced variant may not exist in the target system
@@ -77,8 +75,8 @@ CLASS /atrm/cl_object_chkv IMPLEMENTATION.
       ENDLOOP.
     ENDLOOP.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
-
 ENDCLASS.

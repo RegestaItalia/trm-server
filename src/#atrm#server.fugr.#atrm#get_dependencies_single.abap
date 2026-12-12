@@ -15,14 +15,10 @@ FUNCTION /atrm/get_dependencies_single.
   DATA lo_object TYPE REF TO /atrm/if_object.
 
   TRY.
-      lo_object = /atrm/cl_object_dispacher=>get(
-        key = object
-      ).
+      lo_object = /atrm/cl_object_dispacher=>get( key = object ).
       CALL METHOD lo_object->get_dependencies
-        IMPORTING
-          dependencies = dependencies[].
+        IMPORTING dependencies = dependencies[].
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

@@ -1,20 +1,20 @@
 CLASS /atrm/cl_object_wdcp DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_wdcp IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
-    FIELD-SYMBOLS: <ls_object_type> TYPE any,
+    FIELD-SYMBOLS: <ls_object_type>  TYPE any,
                    <lv_wb_type_part> TYPE any,
                    <ls_chip>         TYPE any,
                    <lv_component>    TYPE any,
@@ -43,10 +43,12 @@ CLASS /atrm/cl_object_wdcp IMPLEMENTATION.
         ASSIGN lr_chip->* TO <ls_chip>.
 
         CALL METHOD ('CL_WB_OBJECT_OPERATOR')=>('CREATE_INSTANCE')
-          EXPORTING object_type = <ls_object_type> object_key = me->key-obj_name
-          RECEIVING result = lo_operator.
+          EXPORTING object_type = <ls_object_type>
+                    object_key  = me->key-obj_name
+          RECEIVING result      = lo_operator.
         CALL METHOD lo_operator->('IF_WB_OBJECT_OPERATOR~READ')
-          EXPORTING version = 'A' data_selection = 'AL'
+          EXPORTING version        = 'A'
+                    data_selection = 'AL'
           IMPORTING eo_object_data = lo_data_model.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_DATA')
           IMPORTING p_data = <ls_chip>.
@@ -56,7 +58,8 @@ CLASS /atrm/cl_object_wdcp IMPLEMENTATION.
           lv_obj_name = <lv_component>.
           TRY.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = 'WDYN' obj_name = lv_obj_name
+                EXPORTING object     = 'WDYN'
+                          obj_name   = lv_obj_name
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -80,7 +83,8 @@ CLASS /atrm/cl_object_wdcp IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WDCC' obj_name = lv_config
+                  EXPORTING object     = 'WDCC'
+                            obj_name   = lv_config
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -95,7 +99,8 @@ CLASS /atrm/cl_object_wdcp IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = 'WDYA' obj_name = lv_obj_name
+                EXPORTING object     = 'WDYA'
+                          obj_name   = lv_obj_name
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -119,7 +124,8 @@ CLASS /atrm/cl_object_wdcp IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WDCC' obj_name = lv_config
+                  EXPORTING object     = 'WDCC'
+                            obj_name   = lv_config
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -131,6 +137,5 @@ CLASS /atrm/cl_object_wdcp IMPLEMENTATION.
         " optional Web Dynpro CHIP API/types may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.
 

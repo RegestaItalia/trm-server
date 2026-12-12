@@ -12,92 +12,102 @@ CLASS /atrm/cl_action_output DEFINITION
              msgv4 TYPE symsgv,
            END OF ty_parts.
     TYPES ty_texts TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+
     CONSTANTS:
       " Application log (SLG1) object and subobject of the full output of TRM actions.
-      c_object           TYPE balobj_d VALUE '/ATRM/LOG',
-      c_subobject        TYPE balsubobj VALUE 'ACTION',
+      c_object            TYPE balobj_d   VALUE '/ATRM/LOG',
+      c_subobject         TYPE balsubobj  VALUE 'ACTION',
       " TVARVC parameter with the days a full output is kept.
-      c_retention_param  TYPE rvari_vnam VALUE '/ATRM/LOG_RETENTION_DAYS',
-      c_default_retention TYPE i VALUE 7,
-      c_max_retention    TYPE i VALUE 3650,
+      c_retention_param   TYPE rvari_vnam VALUE '/ATRM/LOG_RETENTION_DAYS',
+      c_default_retention TYPE i          VALUE 7,
+      c_max_retention     TYPE i          VALUE 3650,
       " Characters of a message the log display (an ALV grid) can show.
-      c_max_msg_length   TYPE i VALUE 128.
+      c_max_msg_length    TYPE i          VALUE 128.
+
     "! Appends lines to the full output of a TRM action: an application log with the action ID as external
     "! number, created at the first call, deleted after the retention days. Expired outputs are deleted.
     CLASS-METHODS add_lines
       IMPORTING iv_action_id TYPE /atrm/log_action_id
                 it_lines     TYPE /atrm/log_out_t
       RAISING   /atrm/cx_exception.
+
     "! Application log number of the full output of a TRM action, initial if there's none.
     CLASS-METHODS get_lognumber
       IMPORTING iv_action_id        TYPE /atrm/log_action_id
       RETURNING VALUE(rv_lognumber) TYPE balognr.
+
     "! Days a full output is kept: TVARVC parameter /ATRM/LOG_RETENTION_DAYS, 7 when missing or invalid.
     CLASS-METHODS get_retention_days
       RETURNING VALUE(rv_days) TYPE i.
+
     "! Days from a TVARVC value: the default when not a positive number, at most 3650.
     CLASS-METHODS parse_retention_days
       IMPORTING iv_value       TYPE clike
       RETURNING VALUE(rv_days) TYPE i.
+
     "! Application log message of an output line.
     CLASS-METHODS to_msg
       IMPORTING is_line       TYPE /atrm/log_out
       RETURNING VALUE(rs_msg) TYPE bal_s_msg.
+
     "! Splits a text into the 4 message variables of a free text message, 50 characters each.
     CLASS-METHODS split_text
       IMPORTING iv_text         TYPE clike
       RETURNING VALUE(rs_parts) TYPE ty_parts.
+
     "! Wraps a text into lines the log display shows whole: at the last space of a line when there's
     "! one in its second half, else after 128 characters. An empty text is one empty line.
     CLASS-METHODS wrap_text
       IMPORTING iv_text         TYPE clike
       RETURNING VALUE(rt_texts) TYPE ty_texts.
+
   PRIVATE SECTION.
     CLASS-METHODS ensure_object.
     CLASS-METHODS purge_expired.
+
     CLASS-METHODS enqueue_action
       IMPORTING iv_action_id TYPE /atrm/log_action_id
       RAISING   /atrm/cx_exception.
+
     CLASS-METHODS dequeue_action
       IMPORTING iv_action_id TYPE /atrm/log_action_id.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_action_output IMPLEMENTATION.
-
   METHOD enqueue_action.
     DATA lv_varkey TYPE rstable-varkey.
+
     lv_varkey = iv_action_id.
     CALL FUNCTION 'ENQUEUE_E_TABLE'
-      EXPORTING
-        tabname        = '/ATRM/LOG_ACT'
-        varkey         = lv_varkey
-      EXCEPTIONS
-        foreign_lock   = 1
-        system_failure = 2
-        OTHERS         = 3.
+      EXPORTING  tabname        = '/ATRM/LOG_ACT'
+                 varkey         = lv_varkey
+      EXCEPTIONS foreign_lock   = 1
+                 system_failure = 2
+                 OTHERS         = 3.
     IF sy-subrc <> 0.
-      /atrm/cx_exception=>raise(
-        iv_reason = /atrm/cx_exception=>c_reason-enqueue_error
-        iv_message = 'TRM action log entry is busy' ).
+      /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-enqueue_error
+                                 iv_message = 'TRM action log entry is busy' ).
     ENDIF.
   ENDMETHOD.
 
   METHOD dequeue_action.
     DATA lv_varkey TYPE rstable-varkey.
+
     lv_varkey = iv_action_id.
     CALL FUNCTION 'DEQUEUE_E_TABLE'
-      EXPORTING
-        tabname = '/ATRM/LOG_ACT'
-        varkey  = lv_varkey.
+      EXPORTING tabname = '/ATRM/LOG_ACT'
+                varkey  = lv_varkey.
   ENDMETHOD.
 
   METHOD get_lognumber.
     DATA lv_extnumber TYPE balnrext.
+
     lv_extnumber = iv_action_id.
-    SELECT lognumber FROM balhdr INTO rv_lognumber UP TO 1 ROWS
-      WHERE object = c_object
+    SELECT lognumber FROM balhdr
+      INTO rv_lognumber
+      UP TO 1 ROWS
+      WHERE object    = c_object
         AND subobject = c_subobject
         AND extnumber = lv_extnumber
       ORDER BY lognumber.
@@ -109,7 +119,9 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
 
   METHOD get_retention_days.
     DATA lv_low TYPE tvarvc-low.
-    SELECT SINGLE low FROM tvarvc INTO lv_low
+
+    SELECT SINGLE low FROM tvarvc
+      INTO lv_low
       WHERE name = c_retention_param
         AND type = 'P'
         AND numb = '0000'.
@@ -121,6 +133,7 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
 
   METHOD parse_retention_days.
     DATA lv_value TYPE string.
+
     lv_value = iv_value.
     CONDENSE lv_value NO-GAPS.
     rv_days = c_default_retention.
@@ -198,20 +211,21 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
 
   METHOD to_msg.
     DATA ls_parts TYPE ty_parts.
+
     rs_msg-msgid = 'BL'.
     rs_msg-msgno = '001'.
     CASE is_line-line_type.
       WHEN 'ERR'.
-        rs_msg-msgty = 'E'.
+        rs_msg-msgty     = 'E'.
         rs_msg-probclass = '1'.
       WHEN 'WARN'.
-        rs_msg-msgty = 'W'.
+        rs_msg-msgty     = 'W'.
         rs_msg-probclass = '2'.
       WHEN 'OK'.
-        rs_msg-msgty = 'S'.
+        rs_msg-msgty     = 'S'.
         rs_msg-probclass = '3'.
       WHEN OTHERS.
-        rs_msg-msgty = 'I'.
+        rs_msg-msgty     = 'I'.
         rs_msg-probclass = '3'.
     ENDCASE.
     IF is_line-debug = abap_true.
@@ -238,7 +252,9 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
           ls_balsub  TYPE balsub,
           ls_balsubt TYPE balsubt,
           lt_balsubt TYPE STANDARD TABLE OF balsubt.
-    SELECT SINGLE * FROM balsub INTO ls_balsub
+
+    SELECT SINGLE * FROM balsub
+      INTO ls_balsub
       WHERE object = c_object AND subobject = c_subobject.
     IF sy-subrc = 0.
       RETURN.
@@ -249,7 +265,7 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
     " The object name is the same in every language.
     ls_balobjt-object = c_object.
     ls_balobjt-objtxt = 'TRM (Transport Request Manager)'.  "#EC NOTEXT
-    ls_balobjt-spras = 'E'.
+    ls_balobjt-spras  = 'E'.
     APPEND ls_balobjt TO lt_balobjt.
     ls_balobjt-spras = 'D'.
     APPEND ls_balobjt TO lt_balobjt.
@@ -259,21 +275,21 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
     APPEND ls_balobjt TO lt_balobjt.
     INSERT balobjt FROM TABLE lt_balobjt ACCEPTING DUPLICATE KEYS.
     CLEAR ls_balsub.
-    ls_balsub-object = c_object.
+    ls_balsub-object    = c_object.
     ls_balsub-subobject = c_subobject.
     INSERT balsub FROM ls_balsub.                       "#EC CI_SUBRC
-    ls_balsubt-object = c_object.
+    ls_balsubt-object    = c_object.
     ls_balsubt-subobject = c_subobject.
-    ls_balsubt-spras = 'E'.
+    ls_balsubt-spras     = 'E'.
     ls_balsubt-subobjtxt = 'TRM action output'.           "#EC NOTEXT
     APPEND ls_balsubt TO lt_balsubt.
-    ls_balsubt-spras = 'D'.
+    ls_balsubt-spras     = 'D'.
     ls_balsubt-subobjtxt = 'TRM-Aktionsausgabe'.          "#EC NOTEXT
     APPEND ls_balsubt TO lt_balsubt.
-    ls_balsubt-spras = 'F'.
+    ls_balsubt-spras     = 'F'.
     ls_balsubt-subobjtxt = 'Sortie des actions TRM'.      "#EC NOTEXT
     APPEND ls_balsubt TO lt_balsubt.
-    ls_balsubt-spras = 'I'.
+    ls_balsubt-spras     = 'I'.
     ls_balsubt-subobjtxt = 'Output delle azioni TRM'.     "#EC NOTEXT
     APPEND ls_balsubt TO lt_balsubt.
     INSERT balsubt FROM TABLE lt_balsubt ACCEPTING DUPLICATE KEYS.
@@ -281,19 +297,20 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
 
   METHOD purge_expired.
     DATA lt_headers TYPE balhdr_t.
-    SELECT * FROM balhdr INTO TABLE lt_headers UP TO 1000 ROWS
-      WHERE object = c_object
-        AND aldate_del < sy-datum
+
+    SELECT * FROM balhdr
+      INTO TABLE lt_headers
+      UP TO 1000 ROWS
+      WHERE object      = c_object
+        AND aldate_del  < sy-datum
         AND aldate_del <> '00000000'.
     IF lt_headers IS INITIAL.
       RETURN.
     ENDIF.
     CALL FUNCTION 'BAL_DB_DELETE'
-      EXPORTING
-        i_t_logs_to_delete = lt_headers
-        i_with_commit_work = abap_true
-      EXCEPTIONS
-        OTHERS             = 1.
+      EXPORTING  i_t_logs_to_delete = lt_headers
+                 i_with_commit_work = abap_true
+      EXCEPTIONS OTHERS             = 1.
     IF sy-subrc <> 0.
       ROLLBACK WORK.                                   "#EC CI_ROLLBACK
     ENDIF.
@@ -317,18 +334,16 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
           lo_root       TYPE REF TO cx_root.
 
     IF iv_action_id IS INITIAL.
-      /atrm/cx_exception=>raise(
-        iv_reason = /atrm/cx_exception=>c_reason-invalid_input
-        iv_message = 'Action ID is required' ).
+      /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-invalid_input
+                                 iv_message = 'Action ID is required' ).
     ENDIF.
     IF it_lines IS INITIAL.
       RETURN.
     ENDIF.
     SELECT SINGLE action_id FROM /atrm/log_act INTO lv_action_id WHERE action_id = iv_action_id.
     IF sy-subrc <> 0.
-      /atrm/cx_exception=>raise(
-        iv_reason = /atrm/cx_exception=>c_reason-not_found
-        iv_message = 'TRM action log entry not found' ).
+      /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-not_found
+                                 iv_message = 'TRM action log entry not found' ).
     ENDIF.
 
     enqueue_action( iv_action_id ).
@@ -338,40 +353,32 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
         IF lv_lognumber IS NOT INITIAL.
           APPEND lv_lognumber TO lt_lognumbers.
           CALL FUNCTION 'BAL_DB_LOAD'
-            EXPORTING
-              i_t_lognumber = lt_lognumbers
-            IMPORTING
-              e_t_log_handle = lt_handles
-            EXCEPTIONS
-              OTHERS        = 1.
+            EXPORTING  i_t_lognumber  = lt_lognumbers
+            IMPORTING  e_t_log_handle = lt_handles
+            EXCEPTIONS OTHERS         = 1.
           IF sy-subrc = 0.
             READ TABLE lt_handles INTO lv_handle INDEX 1.
           ENDIF.
           IF lv_handle IS INITIAL.
-            /atrm/cx_exception=>raise(
-              iv_reason = /atrm/cx_exception=>c_reason-generic
-              iv_message = 'Could not load the TRM action output log' ).
+            /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-generic
+                                       iv_message = 'Could not load the TRM action output log' ).
           ENDIF.
         ELSE.
-          ls_log-object = c_object.
+          ls_log-object    = c_object.
           ls_log-subobject = c_subobject.
           ls_log-extnumber = iv_action_id.
-          ls_log-aluser = sy-uname.
-          ls_log-alprog = sy-repid.
+          ls_log-aluser    = sy-uname.
+          ls_log-alprog    = sy-repid.
           lv_days = get_retention_days( ).
           ls_log-aldate_del = sy-datum + lv_days.
           ls_log-del_before = space.
           CALL FUNCTION 'BAL_LOG_CREATE'
-            EXPORTING
-              i_s_log      = ls_log
-            IMPORTING
-              e_log_handle = lv_handle
-            EXCEPTIONS
-              OTHERS       = 1.
+            EXPORTING  i_s_log      = ls_log
+            IMPORTING  e_log_handle = lv_handle
+            EXCEPTIONS OTHERS       = 1.
           IF sy-subrc <> 0.
-            /atrm/cx_exception=>raise(
-              iv_reason = /atrm/cx_exception=>c_reason-generic
-              iv_message = 'Could not create the TRM action output log' ).
+            /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-generic
+                                       iv_message = 'Could not create the TRM action output log' ).
           ENDIF.
         ENDIF.
 
@@ -386,19 +393,16 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
             ENDIF.
             ls_msg = to_msg( ls_part ).
             CALL FUNCTION 'BAL_LOG_MSG_ADD'
-              EXPORTING
-                i_log_handle = lv_handle
-                i_s_msg      = ls_msg
-              EXCEPTIONS
-                log_is_full  = 1
-                OTHERS       = 2.
+              EXPORTING  i_log_handle = lv_handle
+                         i_s_msg      = ls_msg
+              EXCEPTIONS log_is_full  = 1
+                         OTHERS       = 2.
             IF sy-subrc = 1.
               lv_full = abap_true.
               EXIT.
             ELSEIF sy-subrc <> 0.
-              /atrm/cx_exception=>raise(
-                iv_reason = /atrm/cx_exception=>c_reason-generic
-                iv_message = 'Could not add a line to the TRM action output log' ).
+              /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-generic
+                                         iv_message = 'Could not add a line to the TRM action output log' ).
             ENDIF.
           ENDLOOP.
           IF lv_full = abap_true.
@@ -409,29 +413,22 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
         CLEAR lt_handles.
         APPEND lv_handle TO lt_handles.
         CALL FUNCTION 'BAL_DB_SAVE'
-          EXPORTING
-            i_t_log_handle = lt_handles
-          EXCEPTIONS
-            OTHERS         = 1.
+          EXPORTING  i_t_log_handle = lt_handles
+          EXCEPTIONS OTHERS         = 1.
         IF sy-subrc <> 0.
-          /atrm/cx_exception=>raise(
-            iv_reason = /atrm/cx_exception=>c_reason-insert_error
-            iv_message = 'Could not save the TRM action output log' ).
+          /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-insert_error
+                                     iv_message = 'Could not save the TRM action output log' ).
         ENDIF.
         COMMIT WORK AND WAIT.
         CALL FUNCTION 'BAL_LOG_REFRESH'
-          EXPORTING
-            i_log_handle = lv_handle
-          EXCEPTIONS
-            OTHERS       = 1.                           "#EC CI_SUBRC
+          EXPORTING  i_log_handle = lv_handle
+          EXCEPTIONS OTHERS       = 1.                           "#EC CI_SUBRC
       CATCH /atrm/cx_exception INTO lo_error.
         ROLLBACK WORK.                                 "#EC CI_ROLLBACK
         IF lv_handle IS NOT INITIAL.
           CALL FUNCTION 'BAL_LOG_REFRESH'
-            EXPORTING
-              i_log_handle = lv_handle
-            EXCEPTIONS
-              OTHERS       = 1.                         "#EC CI_SUBRC
+            EXPORTING  i_log_handle = lv_handle
+            EXCEPTIONS OTHERS       = 1.                         "#EC CI_SUBRC
         ENDIF.
         dequeue_action( iv_action_id ).
         RAISE EXCEPTION lo_error.
@@ -439,19 +436,15 @@ CLASS /atrm/cl_action_output IMPLEMENTATION.
         ROLLBACK WORK.                                 "#EC CI_ROLLBACK
         IF lv_handle IS NOT INITIAL.
           CALL FUNCTION 'BAL_LOG_REFRESH'
-            EXPORTING
-              i_log_handle = lv_handle
-            EXCEPTIONS
-              OTHERS       = 1.                         "#EC CI_SUBRC
+            EXPORTING  i_log_handle = lv_handle
+            EXCEPTIONS OTHERS       = 1.                         "#EC CI_SUBRC
         ENDIF.
         dequeue_action( iv_action_id ).
-        /atrm/cx_exception=>raise(
-          iv_reason = /atrm/cx_exception=>c_reason-generic
-          io_root = lo_root ).
+        /atrm/cx_exception=>raise( iv_reason = /atrm/cx_exception=>c_reason-generic
+                                   io_root   = lo_root ).
     ENDTRY.
     dequeue_action( iv_action_id ).
     " Retention doesn't depend on SBAL_DELETE being scheduled.
     purge_expired( ).
   ENDMETHOD.
-
 ENDCLASS.

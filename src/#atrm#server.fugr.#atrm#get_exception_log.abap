@@ -8,8 +8,8 @@ FUNCTION /atrm/get_exception_log.
 *"----------------------------------------------------------------------
   PERFORM check_auth.
 
-  "go_exc is the function group global set by the last failed call
-  "in this RFC session: read its log once, then clear it
+  " go_exc is the function group global set by the last failed call
+  " in this RFC session: read its log once, then clear it
   DATA: lt_log  TYPE /atrm/cx_exception=>tyt_log,
         ls_log  LIKE LINE OF lt_log,
         ls_line TYPE tline.
@@ -22,5 +22,4 @@ FUNCTION /atrm/get_exception_log.
     ENDLOOP.
     CLEAR go_exc.
   ENDIF.
-
 ENDFUNCTION.

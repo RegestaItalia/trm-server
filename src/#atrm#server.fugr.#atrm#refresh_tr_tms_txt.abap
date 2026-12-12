@@ -1,4 +1,4 @@
-FUNCTION /ATRM/REFRESH_TR_TMS_TXT.
+FUNCTION /atrm/refresh_tr_tms_txt.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -11,10 +11,10 @@ FUNCTION /ATRM/REFRESH_TR_TMS_TXT.
   PERFORM check_auth.
 
   TRY.
-      CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
       go_transport->refresh_tms_txt( ).
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

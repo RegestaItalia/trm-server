@@ -13,11 +13,8 @@ FUNCTION /atrm/get_objs_locks.
   PERFORM check_auth.
 
   TRY.
-    locks = /atrm/cl_utilities=>get_objs_locks(
-        objects = objects[]
-    ).
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      locks = /atrm/cl_utilities=>get_objs_locks( objects = objects[] ).
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

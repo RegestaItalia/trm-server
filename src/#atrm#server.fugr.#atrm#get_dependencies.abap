@@ -15,13 +15,10 @@ FUNCTION /atrm/get_dependencies.
   PERFORM check_auth.
 
   TRY.
-      dependencies = /atrm/cl_object_dispacher=>get_package_dependencies(
-          package      = devclass
-          incl_sub     = incl_sub
-          log_id       = log_id
-      ).
+      dependencies = /atrm/cl_object_dispacher=>get_package_dependencies( package  = devclass
+                                                                          incl_sub = incl_sub
+                                                                          log_id   = log_id ).
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_apis DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_apis IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_object     TYPE trobjtype,
@@ -28,16 +28,13 @@ CLASS /atrm/cl_object_apis IMPLEMENTATION.
         CHECK lv_obj_name IS NOT INITIAL.
 
         CALL METHOD get_tadir_dependency
-          EXPORTING
-            object     = lv_object
-            obj_name   = lv_obj_name
-          RECEIVING
-            dependency = ls_dependency.
+          EXPORTING object     = lv_object
+                    obj_name   = lv_obj_name
+          RECEIVING dependency = ls_dependency.
 
         APPEND ls_dependency TO dependencies.
       CATCH cx_root.
         " optional dependency may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

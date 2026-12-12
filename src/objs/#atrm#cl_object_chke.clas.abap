@@ -1,20 +1,20 @@
 CLASS /atrm/cl_object_chke DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_chke IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
-    FIELD-SYMBOLS: <ls_object_type> TYPE any,
+    FIELD-SYMBOLS: <ls_object_type>  TYPE any,
                    <lv_wb_type_part> TYPE any.
     DATA:
       lr_object_type TYPE REF TO data,
@@ -27,10 +27,10 @@ CLASS /atrm/cl_object_chke IMPLEMENTATION.
       lv_obj_name    TYPE sobj_name.
 
     FIELD-SYMBOLS:
-      <ls_data>       TYPE any,
-      <ls_content>    TYPE any,
-      <lv_object>     TYPE any,
-      <lv_obj_name>   TYPE any,
+      <ls_data>        TYPE any,
+      <ls_content>     TYPE any,
+      <lv_object>      TYPE any,
+      <lv_obj_name>    TYPE any,
       <lv_check_class> TYPE any.
 
     TRY.
@@ -42,21 +42,23 @@ CLASS /atrm/cl_object_chke IMPLEMENTATION.
         <lv_wb_type_part> = 'TYP'.
 
         CALL METHOD ('CL_WB_OBJECT_OPERATOR')=>('CREATE_INSTANCE')
-          EXPORTING object_type = <ls_object_type> object_key = me->key-obj_name
-          RECEIVING result = lo_operator.
+          EXPORTING object_type = <ls_object_type>
+                    object_key  = me->key-obj_name
+          RECEIVING result      = lo_operator.
         CALL METHOD lo_operator->('IF_WB_OBJECT_OPERATOR~READ')
-          EXPORTING version = 'A' data_selection = 'AL'
+          EXPORTING version        = 'A'
+                    data_selection = 'AL'
           IMPORTING eo_object_data = lo_data_model.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_DATATYPE_NAME')
           EXPORTING p_data_selection = 'AL'
-          RECEIVING result = lv_data_type.
+          RECEIVING result           = lv_data_type.
         CHECK lv_data_type IS NOT INITIAL.
 
         CREATE DATA lr_data TYPE (lv_data_type).
         ASSIGN lr_data->* TO <ls_data>.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_SELECTED_DATA')
           EXPORTING p_data_selection = 'AL'
-          IMPORTING p_data = <ls_data>.
+          IMPORTING p_data           = <ls_data>.
 
         ASSIGN COMPONENT 'CONTENT' OF STRUCTURE <ls_data> TO <ls_content>.
         IF sy-subrc <> 0.
@@ -64,16 +66,17 @@ CLASS /atrm/cl_object_chke IMPLEMENTATION.
         ENDIF.
 
         ASSIGN COMPONENT 'CONTENT-VALIDITY_INFO-OBJECT_VALIDITY-OBJTYPE'
-          OF STRUCTURE <ls_content> TO <lv_object>.
+               OF STRUCTURE <ls_content> TO <lv_object>.
         IF sy-subrc = 0 AND <lv_object> IS NOT INITIAL.
           ASSIGN COMPONENT 'CONTENT-VALIDITY_INFO-OBJECT_VALIDITY-OBJNAME'
-            OF STRUCTURE <ls_content> TO <lv_obj_name>.
+                 OF STRUCTURE <ls_content> TO <lv_obj_name>.
           IF sy-subrc = 0 AND <lv_obj_name> IS NOT INITIAL.
             lv_object = <lv_object>.
             lv_obj_name = <lv_obj_name>.
             TRY.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = lv_object obj_name = lv_obj_name
+                  EXPORTING object     = lv_object
+                            obj_name   = lv_obj_name
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -83,12 +86,13 @@ CLASS /atrm/cl_object_chke IMPLEMENTATION.
         ENDIF.
 
         ASSIGN COMPONENT 'CONTENT-VALIDITY_INFO-CHECK_VALIDITY-CHKCLASS'
-          OF STRUCTURE <ls_content> TO <lv_check_class>.
+               OF STRUCTURE <ls_content> TO <lv_check_class>.
         IF sy-subrc = 0 AND <lv_check_class> IS NOT INITIAL.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = 'CLAS' obj_name = <lv_check_class>
+                EXPORTING object     = 'CLAS'
+                          obj_name   = <lv_check_class>
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -99,6 +103,5 @@ CLASS /atrm/cl_object_chke IMPLEMENTATION.
         " optional ATC exemption API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.
 

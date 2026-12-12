@@ -1,5 +1,5 @@
 "! @parameter tabname | <p class="shorttext synchronized" lang="en">Buffered table</p>
-FUNCTION /ATRM/RESET_TABLE_BUFFER.
+FUNCTION /atrm/reset_table_buffer.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -15,5 +15,4 @@ FUNCTION /ATRM/RESET_TABLE_BUFFER.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

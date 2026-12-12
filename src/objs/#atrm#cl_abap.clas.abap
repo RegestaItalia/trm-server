@@ -1,7 +1,7 @@
 CLASS /atrm/cl_abap DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     TYPE-POOLS abap.
@@ -31,8 +31,8 @@ CLASS /atrm/cl_abap DEFINITION
            END OF ty_function_module,
            tyt_function_module TYPE STANDARD TABLE OF ty_function_module WITH DEFAULT KEY.
 
-    DATA: object           TYPE trobjtype READ-ONLY,
-          source_code      TYPE tyt_source_code READ-ONLY,
+    DATA: object           TYPE trobjtype           READ-ONLY,
+          source_code      TYPE tyt_source_code     READ-ONLY,
           function_modules TYPE tyt_function_module READ-ONLY.
 
     METHODS constructor
@@ -42,39 +42,52 @@ CLASS /atrm/cl_abap DEFINITION
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
 
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     TYPES: tyt_programs   TYPE STANDARD TABLE OF ty_program WITH DEFAULT KEY,
            tyt_tokens     TYPE TABLE OF stoken,
            tyt_statements TYPE TABLE OF sstmnt.
+
     DATA: programs TYPE tyt_programs.
     DATA: includes TYPE tyt_programs.
+
     METHODS get_clas_programs
       RETURNING VALUE(rt_programs) TYPE tyt_programs.
+
     METHODS get_fugr_programs
       RETURNING VALUE(rt_programs) TYPE tyt_programs.
+
     METHODS get_prog_programs
       RETURNING VALUE(rt_programs) TYPE tyt_programs.
+
     METHODS extract_function_modules
       IMPORTING it_tokens     TYPE tyt_tokens
                 it_statements TYPE tyt_statements.
+
     METHODS extract_includes
       IMPORTING it_tokens     TYPE tyt_tokens
                 it_statements TYPE tyt_statements.
 
     METHODS add_nrob
       CHANGING ct_dependencies TYPE /atrm/object_dependency_t.
+
     METHODS add_docv
       CHANGING ct_dependencies TYPE /atrm/object_dependency_t.
+
     METHODS add_includes
       CHANGING ct_dependencies TYPE /atrm/object_dependency_t.
-METHODS get_main_program
+
+    METHODS get_main_program
       RETURNING VALUE(rv_program) TYPE program.
-METHODS add_safety_dependencies
+
+    METHODS add_safety_dependencies
       CHANGING ct_dependencies TYPE /atrm/object_dependency_t.
-METHODS append_safety_dependency
-      IMPORTING is_dependency  TYPE /atrm/object_dependency
+
+    METHODS append_safety_dependency
+      IMPORTING is_dependency   TYPE /atrm/object_dependency
       CHANGING  ct_dependencies TYPE /atrm/object_dependency_t.
-METHODS is_dynamic_usage
+
+    METHODS is_dynamic_usage
       IMPORTING it_source         TYPE ty_program_src
                 iv_line           TYPE i
                 iv_name           TYPE csequence
@@ -82,15 +95,14 @@ METHODS is_dynamic_usage
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_abap IMPLEMENTATION.
-
   METHOD constructor.
     DATA: lv_program        LIKE LINE OF me->programs,
           lt_program_src    TYPE ty_program_src,
           lt_src_tokens     TYPE ty_src_tokens,
           lt_src_statements TYPE ty_src_statements.
     FIELD-SYMBOLS <fs_source_code> TYPE ty_source_code.
+
     super->constructor( key = key ).
     me->object = object.
 
@@ -118,28 +130,21 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
       APPEND INITIAL LINE TO me->source_code ASSIGNING <fs_source_code>.
       READ REPORT lv_program INTO lt_program_src.
       SCAN ABAP-SOURCE lt_program_src
-        TOKENS INTO    lt_src_tokens
-        STATEMENTS INTO lt_src_statements.
-      <fs_source_code>-program = lv_program.
+           TOKENS INTO lt_src_tokens
+           STATEMENTS INTO lt_src_statements.
+      <fs_source_code>-program     = lv_program.
       <fs_source_code>-source_code = lt_program_src.
-      <fs_source_code>-statements = lt_src_statements.
-      <fs_source_code>-tokens = lt_src_tokens.
-      extract_function_modules(
-        it_tokens     = lt_src_tokens
-        it_statements = lt_src_statements
-      ).
-      extract_includes(
-        it_tokens     = lt_src_tokens
-        it_statements = lt_src_statements
-      ).
+      <fs_source_code>-statements  = lt_src_statements.
+      <fs_source_code>-tokens      = lt_src_tokens.
+      extract_function_modules( it_tokens     = lt_src_tokens
+                                it_statements = lt_src_statements ).
+      extract_includes( it_tokens     = lt_src_tokens
+                        it_statements = lt_src_statements ).
     ENDLOOP.
   ENDMETHOD.
 
   METHOD /atrm/if_object~get_dependencies.
-    super->/atrm/if_object~get_dependencies(
-      IMPORTING
-        dependencies = dependencies
-    ).
+    super->/atrm/if_object~get_dependencies( IMPORTING dependencies = dependencies ).
     add_nrob( CHANGING ct_dependencies = dependencies ).
     add_docv( CHANGING ct_dependencies = dependencies ).
     add_includes( CHANGING ct_dependencies = dependencies ).
@@ -154,6 +159,7 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
     FIELD-SYMBOLS: <lt_includes> TYPE ANY TABLE,
                    <ls_include>  TYPE any,
                    <lv_incname>  TYPE any.
+
     lv_classname = key-obj_name.
     TRY.
         CREATE DATA lr_includes TYPE ('\TYPE-POOL=SEOP\TYPE=SEOP_METHODS_W_INCLUDE').
@@ -163,21 +169,15 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
     ASSIGN lr_includes->* TO <lt_includes>.
     TRY.
         CALL METHOD ('CL_OO_CLASSNAME_SERVICE')=>('GET_ALL_METHOD_INCLUDES')
-          EXPORTING
-            clsname           = lv_classname
-            with_enhancements = 'X'
-          RECEIVING
-            result = <lt_includes>
-        .
+          EXPORTING clsname           = lv_classname
+                    with_enhancements = 'X'
+          RECEIVING result            = <lt_includes>.
       CATCH cx_sy_dyn_call_param_not_found.
         " WITH_ENHANCEMENTS is not on every release
         TRY.
             CALL METHOD ('CL_OO_CLASSNAME_SERVICE')=>('GET_ALL_METHOD_INCLUDES')
-              EXPORTING
-                clsname = lv_classname
-              RECEIVING
-                result  = <lt_includes>
-            .
+              EXPORTING clsname = lv_classname
+              RECEIVING result  = <lt_includes>.
           CATCH cx_root.
         ENDTRY.
       CATCH cx_root.
@@ -192,6 +192,7 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
 
   METHOD get_fugr_programs.
     DATA ls_senvi TYPE senvi.
+
     LOOP AT senvi INTO ls_senvi WHERE type EQ 'INCL'.
       APPEND ls_senvi-object TO rt_programs.
     ENDLOOP.
@@ -199,6 +200,7 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
 
   METHOD get_prog_programs.
     DATA ls_senvi TYPE senvi.
+
     APPEND key-obj_name TO rt_programs.
     LOOP AT senvi INTO ls_senvi WHERE type EQ 'INCL'.
       APPEND ls_senvi-object TO rt_programs.
@@ -216,6 +218,7 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
     FIELD-SYMBOLS: <fs_func>   TYPE ty_function_module,
                    <fs_param>  TYPE ty_param,
                    <fs_tparam> TYPE tyt_param.
+
     LOOP AT it_statements INTO ls_statement.
       UNASSIGN <fs_func>.
       CLEAR lv_param.
@@ -339,25 +342,21 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
 
     CHECK lt_nrob_check[] IS NOT INITIAL.
 
-    SELECT pgmid object obj_name
-    INTO CORRESPONDING FIELDS OF TABLE lt_nrob
-    FROM tadir
-    FOR ALL ENTRIES IN lt_nrob_check
-    WHERE pgmid EQ 'R3TR' AND object EQ 'NROB' AND obj_name EQ lt_nrob_check-table_line.
+    SELECT pgmid object obj_name INTO CORRESPONDING FIELDS OF TABLE lt_nrob
+      FROM tadir
+      FOR ALL ENTRIES IN lt_nrob_check
+      WHERE pgmid EQ 'R3TR' AND object EQ 'NROB' AND obj_name EQ lt_nrob_check-table_line.
 
     LOOP AT lt_nrob INTO ls_nrob.
       CLEAR ls_dependency.
       TRY.
-          get_tadir_dependency(
-            EXPORTING
-              object = ls_nrob-object
-              obj_name = ls_nrob-obj_name
-            RECEIVING
-              dependency = ls_dependency
-          ).
+          get_tadir_dependency( EXPORTING object     = ls_nrob-object
+                                          obj_name   = ls_nrob-obj_name
+                                RECEIVING dependency = ls_dependency ).
           READ TABLE ct_dependencies
-            WITH KEY tabname = ls_dependency-tabname tabkey = ls_dependency-tabkey
-            TRANSPORTING NO FIELDS.
+               WITH KEY tabname = ls_dependency-tabname
+                        tabkey  = ls_dependency-tabkey
+               TRANSPORTING NO FIELDS.
           IF sy-subrc <> 0.
             APPEND ls_dependency TO ct_dependencies.
           ENDIF.
@@ -396,25 +395,21 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
 
     CHECK lt_docv_check[] IS NOT INITIAL.
 
-    SELECT pgmid object obj_name
-    INTO CORRESPONDING FIELDS OF TABLE lt_docv
-    FROM tadir
-    FOR ALL ENTRIES IN lt_docv_check
-    WHERE pgmid EQ 'R3TR' AND object EQ 'DOCV' AND obj_name EQ lt_docv_check-table_line.
+    SELECT pgmid object obj_name INTO CORRESPONDING FIELDS OF TABLE lt_docv
+      FROM tadir
+      FOR ALL ENTRIES IN lt_docv_check
+      WHERE pgmid EQ 'R3TR' AND object EQ 'DOCV' AND obj_name EQ lt_docv_check-table_line.
 
     LOOP AT lt_docv INTO ls_docv.
       CLEAR ls_dependency.
       TRY.
-          get_tadir_dependency(
-            EXPORTING
-              object = ls_docv-object
-              obj_name = ls_docv-obj_name
-            RECEIVING
-              dependency = ls_dependency
-          ).
+          get_tadir_dependency( EXPORTING object     = ls_docv-object
+                                          obj_name   = ls_docv-obj_name
+                                RECEIVING dependency = ls_dependency ).
           READ TABLE ct_dependencies
-            WITH KEY tabname = ls_dependency-tabname tabkey = ls_dependency-tabkey
-            TRANSPORTING NO FIELDS.
+               WITH KEY tabname = ls_dependency-tabname
+                        tabkey  = ls_dependency-tabkey
+               TRANSPORTING NO FIELDS.
           IF sy-subrc <> 0.
             APPEND ls_dependency TO ct_dependencies.
           ENDIF.
@@ -432,16 +427,13 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
       lv_obj_name = lv_include.
       TRY.
           CLEAR ls_dependency.
-          get_tadir_dependency(
-            EXPORTING
-              object     = 'PROG'
-              obj_name   = lv_obj_name
-            RECEIVING
-              dependency = ls_dependency
-          ).
+          get_tadir_dependency( EXPORTING object     = 'PROG'
+                                          obj_name   = lv_obj_name
+                                RECEIVING dependency = ls_dependency ).
           READ TABLE ct_dependencies
-            WITH KEY tabname = ls_dependency-tabname tabkey = ls_dependency-tabkey
-            TRANSPORTING NO FIELDS.
+               WITH KEY tabname = ls_dependency-tabname
+                        tabkey  = ls_dependency-tabkey
+               TRANSPORTING NO FIELDS.
           IF sy-subrc <> 0.
             APPEND ls_dependency TO ct_dependencies.
           ENDIF.
@@ -456,6 +448,7 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
           lv_name      TYPE string,
           lv_namespace TYPE string,
           lv_group     TYPE string.
+
     lv_name = key-obj_name.
     TRY.
         CASE object.
@@ -464,17 +457,13 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
           WHEN 'CLAS'.
             lv_clsname = key-obj_name.
             CALL METHOD ('CL_OO_CLASSNAME_SERVICE')=>('GET_CLASSPOOL_NAME')
-              EXPORTING
-                clsname = lv_clsname
-              RECEIVING
-                result  = rv_program.
+              EXPORTING clsname = lv_clsname
+              RECEIVING result  = rv_program.
           WHEN 'INTF'.
             lv_clsname = key-obj_name.
             CALL METHOD ('CL_OO_CLASSNAME_SERVICE')=>('GET_INTERFACEPOOL_NAME')
-              EXPORTING
-                clsname = lv_clsname
-              RECEIVING
-                result  = rv_program.
+              EXPORTING clsname = lv_clsname
+              RECEIVING result  = rv_program.
           WHEN 'FUGR'.
             IF lv_name CP '/*'.
               FIND REGEX '^(/[^/]+/)(.+)$' IN lv_name SUBMATCHES lv_namespace lv_group.
@@ -505,34 +494,34 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
            END OF ty_used_object,
            BEGIN OF ty_include_source,
              include TYPE program,
-             source  TYPE ty_program_src,
+             source TYPE ty_program_src,
            END OF ty_include_source.
-    DATA: lv_program     TYPE program,
-          lv_true        TYPE abap_bool VALUE abap_true,
-          lv_error       TYPE c LENGTH 1,
-          lo_compiler    TYPE REF TO object,
-          lr_usages      TYPE REF TO data,
-          lt_ptab        TYPE abap_parmbind_tab,
-          ls_ptab        TYPE abap_parmbind,
-          lt_used        TYPE SORTED TABLE OF ty_used_object WITH UNIQUE KEY trobjtype sobj_name,
-          ls_used        TYPE ty_used_object,
-          lt_sources     TYPE HASHED TABLE OF ty_include_source WITH UNIQUE KEY include,
-          ls_source      TYPE ty_include_source,
-          lv_include     TYPE program,
-          lv_line        TYPE i,
-          lv_table       TYPE tabname,
-          lv_where       TYPE string,
-          lv_funcname    TYPE string,
-          lv_area        TYPE sobj_name,
-          lv_enqu        TYPE string,
-          ls_dependency  TYPE /atrm/object_dependency.
-    FIELD-SYMBOLS: <lt_usages> TYPE STANDARD TABLE,
-                   <ls_usage>  TYPE any,
-                   <lv_type>   TYPE any,
-                   <lv_name>   TYPE any,
+    DATA: lv_program    TYPE program,
+          lv_true       TYPE abap_bool VALUE abap_true,
+          lv_error      TYPE c LENGTH 1,
+          lo_compiler   TYPE REF TO object,
+          lr_usages     TYPE REF TO data,
+          lt_ptab       TYPE abap_parmbind_tab,
+          ls_ptab       TYPE abap_parmbind,
+          lt_used       TYPE SORTED TABLE OF ty_used_object WITH UNIQUE KEY trobjtype sobj_name,
+          ls_used       TYPE ty_used_object,
+          lt_sources    TYPE HASHED TABLE OF ty_include_source WITH UNIQUE KEY include,
+          ls_source     TYPE ty_include_source,
+          lv_include    TYPE program,
+          lv_line       TYPE i,
+          lv_table      TYPE tabname,
+          lv_where      TYPE string,
+          lv_funcname   TYPE string,
+          lv_area       TYPE sobj_name,
+          lv_enqu       TYPE string,
+          ls_dependency TYPE /atrm/object_dependency.
+    FIELD-SYMBOLS: <lt_usages>  TYPE STANDARD TABLE,
+                   <ls_usage>   TYPE any,
+                   <lv_type>    TYPE any,
+                   <lv_name>    TYPE any,
                    <lv_include> TYPE any,
-                   <lv_line>   TYPE any,
-                   <ls_source> TYPE ty_include_source.
+                   <lv_line>    TYPE any,
+                   <ls_source>  TYPE ty_include_source.
 
     lv_program = get_main_program( ).
     CHECK lv_program IS NOT INITIAL.
@@ -551,9 +540,8 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
         CREATE OBJECT lo_compiler TYPE ('CL_ABAP_COMPILER')
           PARAMETER-TABLE lt_ptab.
         CALL METHOD lo_compiler->('GET_EXT_OBJ_USAGE')
-          IMPORTING
-            p_obj_usages = <lt_usages>
-            p_error      = lv_error.
+          IMPORTING p_obj_usages = <lt_usages>
+                    p_error      = lv_error.
       CATCH cx_root.
         " compiler object usage API not available in this release
         RETURN.
@@ -602,8 +590,10 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
           IF lv_funcname CP 'ENQUEUE_*' OR lv_funcname CP 'DEQUEUE_*'.
             lv_enqu = lv_funcname+8.
             TRY.
-                ls_dependency = get_tadir_dependency( object = 'ENQU' obj_name = lv_enqu ).
-                append_safety_dependency( EXPORTING is_dependency = ls_dependency CHANGING ct_dependencies = ct_dependencies ).
+                ls_dependency = get_tadir_dependency( object   = 'ENQU'
+                                                      obj_name = lv_enqu ).
+                append_safety_dependency( EXPORTING is_dependency   = ls_dependency
+                                          CHANGING  ct_dependencies = ct_dependencies ).
               CATCH /atrm/cx_exception.
                 " lock function module without lock object
             ENDTRY.
@@ -621,17 +611,22 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
           CHECK lv_area IS NOT INITIAL.
           CHECK NOT ( object = 'FUGR' AND lv_area = key-obj_name ).
           TRY.
-              ls_dependency = get_tadir_dependency( object = 'FUGR' obj_name = lv_area ).
-              append_safety_dependency( EXPORTING is_dependency = ls_dependency CHANGING ct_dependencies = ct_dependencies ).
+              ls_dependency = get_tadir_dependency( object   = 'FUGR'
+                                                    obj_name = lv_area ).
+              append_safety_dependency( EXPORTING is_dependency   = ls_dependency
+                                        CHANGING  ct_dependencies = ct_dependencies ).
               ls_dependency = get_tfdir_dependency( funcname = ls_used-sobj_name ).
-              append_safety_dependency( EXPORTING is_dependency = ls_dependency CHANGING ct_dependencies = ct_dependencies ).
+              append_safety_dependency( EXPORTING is_dependency   = ls_dependency
+                                        CHANGING  ct_dependencies = ct_dependencies ).
             CATCH /atrm/cx_exception.
               " function group not in TADIR
           ENDTRY.
         WHEN OTHERS.
           TRY.
-              ls_dependency = get_tadir_dependency( object = ls_used-trobjtype obj_name = ls_used-sobj_name ).
-              append_safety_dependency( EXPORTING is_dependency = ls_dependency CHANGING ct_dependencies = ct_dependencies ).
+              ls_dependency = get_tadir_dependency( object   = ls_used-trobjtype
+                                                    obj_name = ls_used-sobj_name ).
+              append_safety_dependency( EXPORTING is_dependency   = ls_dependency
+                                        CHANGING  ct_dependencies = ct_dependencies ).
             CATCH /atrm/cx_exception.
               " not a TADIR object (e.g. a sub-object of the program)
           ENDTRY.
@@ -642,8 +637,9 @@ CLASS /atrm/cl_abap IMPLEMENTATION.
   METHOD append_safety_dependency.
     CHECK is_dependency-tabname IS NOT INITIAL.
     READ TABLE ct_dependencies
-      WITH KEY tabname = is_dependency-tabname tabkey = is_dependency-tabkey
-      TRANSPORTING NO FIELDS.
+         WITH KEY tabname = is_dependency-tabname
+                  tabkey  = is_dependency-tabkey
+         TRANSPORTING NO FIELDS.
     CHECK sy-subrc <> 0.
     APPEND is_dependency TO ct_dependencies.
   ENDMETHOD.

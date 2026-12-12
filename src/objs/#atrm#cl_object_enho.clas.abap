@@ -2,30 +2,33 @@ CLASS /atrm/cl_object_enho DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
   CREATE PUBLIC.
+
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
+
 CLASS /atrm/cl_object_enho IMPLEMENTATION.
   METHOD /atrm/if_object~get_dependencies.
-    DATA: lv_table TYPE tabname VALUE 'ENHOBJ',
-          lv_where TYPE string,
-          lr_rows TYPE REF TO data,
-          lt_new TYPE /atrm/object_dependency_t,
+    DATA: lv_table      TYPE tabname VALUE 'ENHOBJ',
+          lv_where      TYPE string,
+          lr_rows       TYPE REF TO data,
+          lt_new        TYPE /atrm/object_dependency_t,
           ls_dependency TYPE /atrm/object_dependency.
 
-    FIELD-SYMBOLS: <lt_rows> TYPE STANDARD TABLE,
-                   <ls_row> TYPE any,
-                   <lv_pgmid> TYPE any,
-                   <lv_type> TYPE any,
-                   <lv_name> TYPE any,
+    FIELD-SYMBOLS: <lt_rows>      TYPE STANDARD TABLE,
+                   <ls_row>       TYPE any,
+                   <lv_pgmid>     TYPE any,
+                   <lv_type>      TYPE any,
+                   <lv_name>      TYPE any,
                    <lv_main_type> TYPE any,
                    <lv_main_name> TYPE any.
 
-    super->/atrm/if_object~get_dependencies(
-      IMPORTING dependencies = dependencies ).
+    super->/atrm/if_object~get_dependencies( IMPORTING dependencies = dependencies ).
 
     CONCATENATE 'ENHNAME = ''' me->key-obj_name ''' AND VERSION = ''A''' INTO lv_where.
 
@@ -47,11 +50,9 @@ CLASS /atrm/cl_object_enho IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING
-                    object = <lv_type>
-                    obj_name = <lv_name>
-                  RECEIVING
-                    dependency = ls_dependency.
+                  EXPORTING object     = <lv_type>
+                            obj_name   = <lv_name>
+                  RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO lt_new.
               CATCH cx_root.
             ENDTRY.
@@ -65,11 +66,9 @@ CLASS /atrm/cl_object_enho IMPLEMENTATION.
                 TRY.
                     CLEAR ls_dependency.
                     CALL METHOD get_tadir_dependency
-                      EXPORTING
-                        object = <lv_main_type>
-                        obj_name = <lv_main_name>
-                      RECEIVING
-                        dependency = ls_dependency.
+                      EXPORTING object     = <lv_main_type>
+                                obj_name   = <lv_main_name>
+                      RECEIVING dependency = ls_dependency.
                     APPEND ls_dependency TO lt_new.
                   CATCH cx_root.
                 ENDTRY.
@@ -79,10 +78,8 @@ CLASS /atrm/cl_object_enho IMPLEMENTATION.
               TRY.
                   CLEAR ls_dependency.
                   CALL METHOD get_tfdir_dependency
-                    EXPORTING
-                      funcname = <lv_name>
-                    RECEIVING
-                      dependency = ls_dependency.
+                    EXPORTING funcname   = <lv_name>
+                    RECEIVING dependency = ls_dependency.
                   APPEND ls_dependency TO lt_new.
                 CATCH cx_root.
               ENDTRY.
@@ -91,8 +88,8 @@ CLASS /atrm/cl_object_enho IMPLEMENTATION.
 
           LOOP AT lt_new INTO ls_dependency.
             READ TABLE dependencies TRANSPORTING NO FIELDS
-              WITH KEY tabname = ls_dependency-tabname
-                       tabkey = ls_dependency-tabkey.
+                 WITH KEY tabname = ls_dependency-tabname
+                          tabkey  = ls_dependency-tabkey.
             IF sy-subrc <> 0.
               APPEND ls_dependency TO dependencies.
             ENDIF.

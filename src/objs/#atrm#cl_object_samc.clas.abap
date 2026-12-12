@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_samc DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_samc IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lr_authorities TYPE REF TO data,
@@ -37,7 +37,8 @@ CLASS /atrm/cl_object_samc IMPLEMENTATION.
         ASSIGN lr_authorities->* TO <lt_authorities>.
         CONCATENATE `APPLICATION_ID = '` me->key-obj_name
           `' AND VERSION = 'A'` INTO lv_where.
-        SELECT * FROM (lv_table)
+        SELECT *
+          FROM (lv_table)
           INTO TABLE <lt_authorities>
           WHERE (lv_where).
 
@@ -56,16 +57,13 @@ CLASS /atrm/cl_object_samc IMPLEMENTATION.
             lv_obj_name.
 
           CALL FUNCTION 'RS_PROGNAME_SPLIT'
-            EXPORTING
-              progname_with_namespace = <lv_program_id>
-            IMPORTING
-              fugr_is_name            = lv_fugr_flag
-              fugr_group              = lv_fugr_name
-              class_is_name           = lv_class_flag
-              class_name              = lv_class_name
-            EXCEPTIONS
-              delimiter_error = 1
-              OTHERS          = 2.
+            EXPORTING  progname_with_namespace = <lv_program_id>
+            IMPORTING  fugr_is_name            = lv_fugr_flag
+                       fugr_group              = lv_fugr_name
+                       class_is_name           = lv_class_flag
+                       class_name              = lv_class_name
+            EXCEPTIONS delimiter_error         = 1
+                       OTHERS                  = 2.
 
           IF sy-subrc = 0 AND lv_class_flag IS NOT INITIAL.
             lv_object = 'CLAS'.
@@ -81,11 +79,9 @@ CLASS /atrm/cl_object_samc IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = lv_object
-                  obj_name   = lv_obj_name
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = lv_object
+                          obj_name   = lv_obj_name
+                RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
               " optional dependency may not exist in the target system
@@ -95,5 +91,4 @@ CLASS /atrm/cl_object_samc IMPLEMENTATION.
         " optional messaging channel API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

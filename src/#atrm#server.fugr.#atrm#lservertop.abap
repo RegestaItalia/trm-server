@@ -1,4 +1,4 @@
-FUNCTION-POOL /atrm/server.                 "MESSAGE-ID ..
+FUNCTION-POOL /atrm/server.                 " MESSAGE-ID ..
 
 * INCLUDE /ATRM/LSERVERD...                  " Local class definition
 

@@ -1,5 +1,5 @@
 INTERFACE /atrm/if_badi_trm_package_data
-  PUBLIC .
+  PUBLIC.
 
   INTERFACES if_badi_interface.
 

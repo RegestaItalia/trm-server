@@ -19,22 +19,15 @@ FUNCTION /atrm/execute_post_activity.
   TRY.
       IF pre EQ 'X'.
         CALL METHOD ('/ATRM/CL_POST_ACTIVITY')=>('PRE')
-          EXPORTING
-            data     = data
-          IMPORTING
-            messages = messages[]
-            execute  = execute
-        .
+          EXPORTING data     = data
+          IMPORTING messages = messages[]
+                    execute  = execute.
       ELSE.
         CALL METHOD ('/ATRM/CL_POST_ACTIVITY')=>('EXECUTE')
-          EXPORTING
-            data     = data
-          IMPORTING
-            messages = messages[]
-        .
+          EXPORTING data     = data
+          IMPORTING messages = messages[].
       ENDIF.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

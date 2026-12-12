@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_smim DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_smim IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_table      TYPE tabname,
@@ -61,7 +61,8 @@ CLASS /atrm/cl_object_smim IMPLEMENTATION.
             lv_parent = lv_loio.
             TRY.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'SMIM' obj_name = lv_parent
+                  EXPORTING object     = 'SMIM'
+                            obj_name   = lv_parent
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -84,7 +85,8 @@ CLASS /atrm/cl_object_smim IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WAPA' obj_name = lv_appl
+                  EXPORTING object     = 'WAPA'
+                            obj_name   = lv_appl
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -96,5 +98,4 @@ CLASS /atrm/cl_object_smim IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

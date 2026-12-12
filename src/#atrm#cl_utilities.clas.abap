@@ -1,7 +1,7 @@
 CLASS /atrm/cl_utilities DEFINITION
   PUBLIC
   FINAL
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     TYPE-POOLS abap.
@@ -19,7 +19,7 @@ CLASS /atrm/cl_utilities DEFINITION
 
     "! Get a binary file from the application server
     "! @parameter file_path | Absolute path to the binary file
-    "! @parameter file | File content as xstring
+    "! @parameter file      | File content as xstring
     CLASS-METHODS get_binary_file
       IMPORTING file_path TYPE string
       EXPORTING file      TYPE xstring
@@ -27,7 +27,7 @@ CLASS /atrm/cl_utilities DEFINITION
 
     "! Write a binary file to the application server
     "! @parameter file_path | Absolute path to the binary file
-    "! @parameter file | File content as xstring
+    "! @parameter file      | File content as xstring
     CLASS-METHODS write_binary_file
       IMPORTING file_path TYPE string
                 file      TYPE xstring
@@ -85,10 +85,10 @@ CLASS /atrm/cl_utilities DEFINITION
       IMPORTING pgmid     TYPE pgmid
                 object    TYPE trobjtype
                 objname   TYPE sobj_name
-                devclass  TYPE devclass OPTIONAL
-                srcsystem TYPE srcsystem OPTIONAL
+                devclass  TYPE devclass   OPTIONAL
+                srcsystem TYPE srcsystem  OPTIONAL
                 author    TYPE responsibl OPTIONAL
-                genflag   TYPE genflag OPTIONAL
+                genflag   TYPE genflag    OPTIONAL
       RAISING   /atrm/cx_exception.
 
     "! Add and activate a custom namespace entry in the system
@@ -104,12 +104,11 @@ CLASS /atrm/cl_utilities DEFINITION
     "! Reads messages from memory (e.g., after SUBMIT) and appends them to the provided message table
     "! @parameter messages | Message table to append entries from memory
     CLASS-METHODS append_messages_from_memory
-      CHANGING
-        messages TYPE /atrm/symsg_tab.
+      CHANGING messages TYPE /atrm/symsg_tab.
 
     "! Returns for all objects the transport request that locks them, if any
-    "! @parameter objects               | TADIR key table to check for locks
-    "! @parameter locks                 | Table with object keys and corresponding lock
+    "! @parameter objects | TADIR key table to check for locks
+    "! @parameter locks   | Table with object keys and corresponding lock
     CLASS-METHODS get_objs_locks
       IMPORTING objects      TYPE tyt_tadir
       RETURNING VALUE(locks) TYPE /atrm/object_lock_t.
@@ -131,11 +130,13 @@ CLASS /atrm/cl_utilities DEFINITION
                 installdevc    TYPE tyt_installdevc
                 installtr      TYPE tyt_installtr OPTIONAL
       RAISING   /atrm/cx_exception.
+
     "! Delete install devclasses from TRM install devclass list
     "! @parameter installdevc | Devclasses to delete (key fields are used)
     CLASS-METHODS delete_install_devclass
       IMPORTING installdevc TYPE tyt_installdevc
       RAISING   /atrm/cx_exception.
+
     "! Get the system ID of the system reached through an RFC destination
     "! @parameter rfcdest | RFC destination (NONE = current system)
     "! @parameter dest    | System ID
@@ -143,6 +144,7 @@ CLASS /atrm/cl_utilities DEFINITION
       IMPORTING rfcdest     TYPE rfcdest DEFAULT 'NONE'
       RETURNING VALUE(dest) TYPE sysysid
       RAISING   /atrm/cx_exception.
+
     "! Get the HTTP(S) URL of this system's ICF server (protocol://host:port[/service]),
     "! determined the same way as SICF "Test Service"
     "! @parameter service  | (Optional) ICF service path (e.g. /ztrmserver): appended to the URL,
@@ -152,6 +154,7 @@ CLASS /atrm/cl_utilities DEFINITION
       IMPORTING service         TYPE string OPTIONAL
       RETURNING VALUE(base_url) TYPE string
       RAISING   /atrm/cx_exception.
+
     "! Invalidate the table buffer of a table on every application server: the next reads go to the
     "! database. tp writes the imported rows outside the application server, so buffered reads
     "! (e.g. the package API and the transport checks reading TDEVC and TADIR) can still return
@@ -160,19 +163,22 @@ CLASS /atrm/cl_utilities DEFINITION
     CLASS-METHODS reset_table_buffer
       IMPORTING tabname TYPE tabname
       RAISING   /atrm/cx_exception.
-"! Client the backend runs in, with its change and transport setting (SCC4)
-    "! @parameter client | Logon client
+
+    "! Client the backend runs in, with its change and transport setting (SCC4)
+    "! @parameter client     | Logon client
     "! @parameter cccoractiv | T000-CCCORACTIV: 3 means no transports allowed
     CLASS-METHODS get_client
       EXPORTING client     TYPE mandt
                 cccoractiv TYPE cccoractiv.
 
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     CLASS-METHODS enqueue
       IMPORTING mode_rstable TYPE enqmode DEFAULT 'E'
                 tabname      TYPE tabname
       RAISING   /atrm/cx_exception.
+
     CLASS-METHODS dequeue
       IMPORTING mode_rstable TYPE enqmode DEFAULT 'E'
                 tabname      TYPE tabname
@@ -180,9 +186,7 @@ CLASS /atrm/cl_utilities DEFINITION
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_utilities IMPLEMENTATION.
-
   METHOD check_functions_authorization.
     AUTHORITY-CHECK OBJECT 'ZTRM_AUTH' ID 'ACTVT' FIELD '16'.
     IF sy-subrc <> 0.
@@ -194,23 +198,20 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
   METHOD enqueue.
     CALL FUNCTION 'ENQUEUE_E_TABLE'
-      EXPORTING
-        mode_rstable   = mode_rstable
-        tabname        = tabname
-      EXCEPTIONS
-        foreign_lock   = 1
-        system_failure = 2
-        OTHERS         = 3.
+      EXPORTING  mode_rstable   = mode_rstable
+                 tabname        = tabname
+      EXCEPTIONS foreign_lock   = 1
+                 system_failure = 2
+                 OTHERS         = 3.
     IF sy-subrc <> 0.
-      /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-enqueue_error ).
+      /atrm/cx_exception=>raise( iv_reason = /atrm/cx_exception=>c_reason-enqueue_error ).
     ENDIF.
   ENDMETHOD.
 
   METHOD dequeue.
     CALL FUNCTION 'DEQUEUE_E_TABLE'
-      EXPORTING
-        mode_rstable = mode_rstable
-        tabname      = tabname.
+      EXPORTING mode_rstable = mode_rstable
+                tabname      = tabname.
   ENDMETHOD.
 
   METHOD get_binary_file.
@@ -218,6 +219,7 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
           lv_os_msg  TYPE c LENGTH 255,
           lv_message TYPE string,
           lo_file    TYPE REF TO cx_sy_file_access_error.
+
     TRY.
         OPEN DATASET file_path FOR INPUT IN BINARY MODE MESSAGE lv_os_msg.
         lv_subrc = sy-subrc.
@@ -225,13 +227,13 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
         /atrm/cx_exception=>raise( io_root = lo_file ).
     ENDTRY.
     IF lv_subrc <> 0.
-      "file does not exist or cannot be opened at OS level
+      " file does not exist or cannot be opened at OS level
       CONCATENATE 'File' file_path 'not found' INTO lv_message SEPARATED BY space. "#EC NOTEXT
       IF lv_os_msg IS NOT INITIAL.
         CONCATENATE lv_message ' (' lv_os_msg ')' INTO lv_message.
       ENDIF.
       /atrm/cx_exception=>raise( iv_message = lv_message
-                                iv_reason  = /atrm/cx_exception=>c_reason-not_found ).
+                                 iv_reason  = /atrm/cx_exception=>c_reason-not_found ).
     ENDIF.
     TRY.
         READ DATASET file_path INTO file.
@@ -249,6 +251,7 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
   METHOD write_binary_file.
     DATA lv_subrc TYPE sysubrc.
+
     OPEN DATASET file_path FOR OUTPUT IN BINARY MODE.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( ).
@@ -263,14 +266,12 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
   METHOD get_dir_trans.
     DATA lv_param_name TYPE pfeparname.
+
     lv_param_name = 'DIR_TRANS'.
     CALL FUNCTION 'SXPG_PROFILE_PARAMETER_GET'
-      EXPORTING
-        parameter_name  = lv_param_name
-      IMPORTING
-        parameter_value = dir_trans
-      EXCEPTIONS
-        OTHERS          = 1.
+      EXPORTING  parameter_name  = lv_param_name
+      IMPORTING  parameter_value = dir_trans
+      EXCEPTIONS OTHERS          = 1.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( ).
     ENDIF.
@@ -280,19 +281,16 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     SELECT SINGLE filesys INTO file_sys FROM opsystem WHERE opsys = sy-opsys.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( iv_message = 'File system not found' "#EC NOTEXT
-                                iv_reason  = /atrm/cx_exception=>c_reason-not_found ).
+                                 iv_reason  = /atrm/cx_exception=>c_reason-not_found ).
     ENDIF.
   ENDMETHOD.
 
   METHOD get_default_transport_layer.
     CALL FUNCTION 'TR_GET_TRANSPORT_TARGET'
-      EXPORTING
-        iv_use_default    = 'X'
-        iv_get_layer_only = 'X'
-      IMPORTING
-        ev_layer          = layer
-      EXCEPTIONS
-        OTHERS            = 1.
+      EXPORTING  iv_use_default    = 'X'
+                 iv_get_layer_only = 'X'
+      IMPORTING  ev_layer          = layer
+      EXCEPTIONS OTHERS            = 1.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( ).
     ENDIF.
@@ -301,11 +299,10 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
   METHOD get_supported_object_types.
     DATA: lt_lang_objects LIKE object_text,
           ls_lang_objects LIKE LINE OF lt_lang_objects.
+
     CALL FUNCTION 'TR_OBJECT_TABLE'
-      TABLES
-        wt_object_text = object_text
-      EXCEPTIONS
-        OTHERS         = 1.
+      TABLES     wt_object_text = object_text
+      EXCEPTIONS OTHERS         = 1.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( ).
     ENDIF.
@@ -315,7 +312,8 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     DELETE lt_lang_objects WHERE pgmid <> 'R3TR' AND pgmid <> 'LIMU' OR object = 'ADIR'.
     LOOP AT lt_lang_objects INTO ls_lang_objects.
       ls_lang_objects-pgmid = 'LANG'.
-      READ TABLE object_text TRANSPORTING NO FIELDS WITH KEY pgmid = ls_lang_objects-pgmid object = ls_lang_objects-object.
+      READ TABLE object_text TRANSPORTING NO FIELDS WITH KEY pgmid  = ls_lang_objects-pgmid
+                                                             object = ls_lang_objects-object.
       CHECK sy-subrc <> 0.
       APPEND ls_lang_objects TO object_text.
     ENDLOOP.
@@ -323,6 +321,7 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
   METHOD add_install_devclass.
     DATA ls_installdevc LIKE LINE OF installdevc.
+
     enqueue( tabname = '/ATRM/INSTDEVC' ).
     LOOP AT installdevc INTO ls_installdevc.
       MODIFY /atrm/instdevc FROM ls_installdevc.
@@ -333,18 +332,16 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
   METHOD tadir_interface.
     CALL FUNCTION 'TR_TADIR_INTERFACE'
-      EXPORTING
-        wi_test_modus      = ' '
-        wi_tadir_pgmid     = pgmid
-        wi_tadir_object    = object
-        wi_tadir_obj_name  = objname
-        wi_tadir_devclass  = devclass
-        wi_tadir_srcsystem = srcsystem
-        wi_tadir_author    = author
-        wi_set_genflag     = genflag
-*       iv_no_pak_check    = 'X'
-      EXCEPTIONS
-        OTHERS             = 1.
+      EXPORTING  wi_test_modus      = ' '
+                 wi_tadir_pgmid     = pgmid
+                 wi_tadir_object    = object
+                 wi_tadir_obj_name  = objname
+                 wi_tadir_devclass  = devclass
+                 wi_tadir_srcsystem = srcsystem
+                 wi_tadir_author    = author
+                 wi_set_genflag     = genflag
+*                 iv_no_pak_check    = 'X'
+      EXCEPTIONS OTHERS             = 1.
     IF sy-subrc <> 0.
       IF sy-msgid EQ 'TO' AND ( sy-msgno EQ '123' OR sy-msgno EQ '140' OR sy-msgno EQ '131' OR sy-msgno EQ '124' ).
         " 123: changes to an object that has a namespace not in system
@@ -370,18 +367,16 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
           trint_author = '~'.
         ENDIF.
         CALL FUNCTION 'TRINT_TADIR_MODIFY'
-          EXPORTING
-            pgmid                = pgmid
-            object               = object
-            obj_name             = objname
-            devclass             = trint_devclass
-            srcsystem            = trint_srcsystem
-            author               = trint_author
-          EXCEPTIONS
-            object_exists_global = 1
-            object_exists_local  = 2
-            object_has_no_tadir  = 3
-            OTHERS               = 4.
+          EXPORTING  pgmid                = pgmid
+                     object               = object
+                     obj_name             = objname
+                     devclass             = trint_devclass
+                     srcsystem            = trint_srcsystem
+                     author               = trint_author
+          EXCEPTIONS object_exists_global = 1
+                     object_exists_local  = 2
+                     object_has_no_tadir  = 3
+                     OTHERS               = 4.
         IF sy-subrc <> 0.
           /atrm/cx_exception=>raise( ).
         ENDIF.
@@ -395,7 +390,7 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     DATA: ls_trnspacet  TYPE trnspacet,
           ls_trnspacett TYPE trnspacett.
 
-    ls_trnspacet-namespace = namespace.
+    ls_trnspacet-namespace  = namespace.
     ls_trnspacet-role       = 'C'.
     ls_trnspacet-changeuser = sy-uname.
     ls_trnspacet-changedate = sy-datum.
@@ -415,11 +410,9 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     ENDLOOP.
 
     CALL FUNCTION 'TR_ACTIVATE_NAMESPACE'
-      EXPORTING
-        iv_namespace         = namespace
-      EXCEPTIONS
-        deletion_not_allowed = 1
-        OTHERS               = 2.
+      EXPORTING  iv_namespace         = namespace
+      EXCEPTIONS deletion_not_allowed = 1
+                 OTHERS               = 2.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( ).
     ENDIF.
@@ -435,35 +428,30 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
           ls_ascii     LIKE LINE OF lt_ascii_tab,
           lv_lines     TYPE i,
           ls_message   LIKE LINE OF messages.
+
     CALL FUNCTION 'LIST_FROM_MEMORY'
-      TABLES
-        listobject = lt_list_tab
-      EXCEPTIONS
-        not_found  = 1
-        OTHERS     = 2.
+      TABLES     listobject = lt_list_tab
+      EXCEPTIONS not_found  = 1
+                 OTHERS     = 2.
     IF sy-subrc <> 0.
       CALL FUNCTION 'LIST_FREE_MEMORY'
-        EXCEPTIONS
-          error_message = 0
-          OTHERS        = 0.
+        EXCEPTIONS error_message = 0
+                   OTHERS        = 0.
       RETURN.
     ENDIF.
     CALL FUNCTION 'LIST_TO_ASCI'
-      TABLES
-        listasci           = lt_ascii_tab
-        listobject         = lt_list_tab
-      EXCEPTIONS
-        empty_list         = 1
-        list_index_invalid = 2
-        error_message      = 3
-        OTHERS             = 4.
+      TABLES     listasci           = lt_ascii_tab
+                 listobject         = lt_list_tab
+      EXCEPTIONS empty_list         = 1
+                 list_index_invalid = 2
+                 error_message      = 3
+                 OTHERS             = 4.
     IF sy-subrc <> 0.
       CLEAR lt_ascii_tab.
     ENDIF.
     CALL FUNCTION 'LIST_FREE_MEMORY'
-      EXCEPTIONS
-        error_message = 0
-        OTHERS        = 0.
+      EXCEPTIONS error_message = 0
+                 OTHERS        = 0.
     DESCRIBE TABLE lt_ascii_tab LINES lv_lines.
     IF lv_lines GE 3.
       READ TABLE lt_ascii_tab INTO ls_ascii INDEX 2.
@@ -497,35 +485,37 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
           lv_lock_order TYPE e070-trkorr,
           lv_lock_task  TYPE e070-trkorr.
     FIELD-SYMBOLS: <fs_obj_lock> TYPE /atrm/object_lock.
+
     LOOP AT objects INTO ls_object.
-      READ TABLE locks TRANSPORTING NO FIELDS WITH KEY pgmid = ls_object-pgmid object = ls_object-object obj_name = ls_object-obj_name.
+      READ TABLE locks TRANSPORTING NO FIELDS WITH KEY pgmid    = ls_object-pgmid
+                                                       object   = ls_object-object
+                                                       obj_name = ls_object-obj_name.
       CHECK sy-subrc <> 0.
-      CLEAR: lv_locked, lv_lock_order, lv_lock_task.
+      CLEAR: lv_locked,
+             lv_lock_order,
+             lv_lock_task.
       lv_pgmid = ls_object-pgmid.
       lv_object = ls_object-object.
       lv_obj_name = ls_object-obj_name.
       CALL FUNCTION 'TR_CHECK_OBJECT_LOCK'
-        EXPORTING
-          wi_pgmid             = lv_pgmid
-          wi_object            = lv_object
-          wi_objname           = lv_obj_name
-        IMPORTING
-          we_locked            = lv_locked
-          we_lock_order        = lv_lock_order
-          we_lock_task         = lv_lock_task
-        EXCEPTIONS
-          empty_key            = 1
-          no_systemname        = 2
-          no_systemtype        = 3
-          unallowed_lock_order = 4
-          OTHERS               = 5.
+        EXPORTING  wi_pgmid             = lv_pgmid
+                   wi_object            = lv_object
+                   wi_objname           = lv_obj_name
+        IMPORTING  we_locked            = lv_locked
+                   we_lock_order        = lv_lock_order
+                   we_lock_task         = lv_lock_task
+        EXCEPTIONS empty_key            = 1
+                   no_systemname        = 2
+                   no_systemtype        = 3
+                   unallowed_lock_order = 4
+                   OTHERS               = 5.
       IF sy-subrc <> 0 OR lv_locked IS INITIAL.
         CONTINUE.
       ENDIF.
       UNASSIGN <fs_obj_lock>.
       APPEND INITIAL LINE TO locks ASSIGNING <fs_obj_lock>.
-      <fs_obj_lock>-pgmid = ls_object-pgmid.
-      <fs_obj_lock>-object = ls_object-object.
+      <fs_obj_lock>-pgmid    = ls_object-pgmid.
+      <fs_obj_lock>-object   = ls_object-object.
       <fs_obj_lock>-obj_name = ls_object-obj_name.
       IF lv_lock_order IS NOT INITIAL.
         <fs_obj_lock>-trkorr = lv_lock_order.
@@ -538,6 +528,7 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
   METHOD update_package.
     DATA: subrc   TYPE i,
           lo_badi TYPE REF TO /atrm/trm_package_data.
+
     enqueue( tabname = '/ATRM/PACKAGES' ).
     MODIFY /atrm/packages FROM package.
     subrc = sy-subrc.
@@ -551,9 +542,9 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     TRY.
         GET BADI lo_badi.
         CALL BADI lo_badi->trm_packages_change
-          EXPORTING
-            data = package.
-      CATCH cx_badi_not_implemented cx_badi_initial_reference.
+          EXPORTING data = package.
+      CATCH cx_badi_not_implemented
+            cx_badi_initial_reference.
     ENDTRY.
   ENDMETHOD.
 
@@ -577,12 +568,12 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
       ENDIF.
     ELSE.
       DELETE FROM /atrm/packages
-        WHERE package_name = package-package_name
+        WHERE package_name     = package-package_name
           AND package_registry = package-package_registry.
     ENDIF.
 
     DELETE FROM /atrm/instdevc
-      WHERE package_name = package-package_name
+      WHERE package_name     = package-package_name
         AND package_registry = package-package_registry.
 
     LOOP AT installdevc INTO ls_installdevc.
@@ -597,11 +588,11 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     ENDLOOP.
 
     DELETE FROM /atrm/installtr
-      WHERE package_name = package-package_name
+      WHERE package_name     = package-package_name
         AND package_registry = package-package_registry.
 
     LOOP AT installtr INTO ls_installtr.
-      ls_installtr-package_name = package-package_name.
+      ls_installtr-package_name     = package-package_name.
       ls_installtr-package_registry = package-package_registry.
       MODIFY /atrm/installtr FROM ls_installtr.
       IF sy-subrc <> 0.
@@ -622,21 +613,22 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
       TRY.
           GET BADI lo_badi.
           CALL BADI lo_badi->trm_packages_change
-            EXPORTING
-              data = package.
-        CATCH cx_badi_not_implemented cx_badi_initial_reference.
+            EXPORTING data = package.
+        CATCH cx_badi_not_implemented
+              cx_badi_initial_reference.
       ENDTRY.
     ENDIF.
   ENDMETHOD.
 
   METHOD set_install_transports.
     DATA ls_installtr LIKE LINE OF installtr.
+
     enqueue( tabname = '/ATRM/INSTALLTR' ).
     DELETE FROM /atrm/installtr
-      WHERE package_name = package_name
+      WHERE package_name     = package_name
         AND package_registry = package_registry.
     LOOP AT installtr INTO ls_installtr.
-      ls_installtr-package_name = package_name.
+      ls_installtr-package_name     = package_name.
       ls_installtr-package_registry = package_registry.
       MODIFY /atrm/installtr FROM ls_installtr.
       IF sy-subrc <> 0.
@@ -648,6 +640,7 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     COMMIT WORK AND WAIT.
     dequeue( tabname = '/ATRM/INSTALLTR' ).
   ENDMETHOD.
+
   METHOD delete_install_devclass.
     IF installdevc IS INITIAL.
       RETURN.
@@ -657,13 +650,13 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     COMMIT WORK AND WAIT.
     dequeue( tabname = '/ATRM/INSTDEVC' ).
   ENDMETHOD.
+
   METHOD get_dest.
     DATA ls_rfcsi TYPE rfcsi.
+
     CALL FUNCTION 'RFC_SYSTEM_INFO' DESTINATION rfcdest
-      IMPORTING
-        rfcsi_export = ls_rfcsi
-      EXCEPTIONS
-        OTHERS       = 1.
+      IMPORTING  rfcsi_export = ls_rfcsi
+      EXCEPTIONS OTHERS       = 1.
     IF sy-subrc <> 0.
       /atrm/cx_exception=>raise( ).
     ENDIF.
@@ -683,7 +676,8 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
           lv_port       TYPE string,
           lv_message    TYPE string.
 
-    SELECT SINGLE hostnumber FROM icfvirhost INTO lv_hostnumber
+    SELECT SINGLE hostnumber FROM icfvirhost
+      INTO lv_hostnumber
       WHERE icf_name = 'DEFAULT_HOST'
         AND protocol = 'HTTP'.
     IF sy-subrc <> 0.
@@ -701,23 +695,20 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
       ENDIF.
       TRANSLATE lv_url TO LOWER CASE.
       CALL FUNCTION 'HTTP_GET_HANDLER_LIST'
-        EXPORTING
-          url                 = lv_url
-          hostnumber          = lv_hostnr
-          enable_statistic    = 0
-        IMPORTING
-          actlogin            = ls_actlogin
-        EXCEPTIONS
-          no_virtual_host     = 1
-          host_inactive       = 2
-          empty_url           = 3
-          empty_url_component = 4
-          wrong_url           = 5
-          url_no_handler      = 6
-          service_inactive    = 7
-          cyclic_alias_error  = 8
-          broken_alias_error  = 9
-          OTHERS              = 10.
+        EXPORTING  url                 = lv_url
+                   hostnumber          = lv_hostnr
+                   enable_statistic    = 0
+        IMPORTING  actlogin            = ls_actlogin
+        EXCEPTIONS no_virtual_host     = 1
+                   host_inactive       = 2
+                   empty_url           = 3
+                   empty_url_component = 4
+                   wrong_url           = 5
+                   url_no_handler      = 6
+                   service_inactive    = 7
+                   cyclic_alias_error  = 8
+                   broken_alias_error  = 9
+                   OTHERS              = 10.
       IF sy-subrc <> 0.
         CONCATENATE 'ICF service' lv_url 'not found or inactive' INTO lv_message SEPARATED BY space.
         /atrm/cx_exception=>raise( iv_message = lv_message ).
@@ -734,30 +725,24 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     ENDIF.
 
     CALL FUNCTION 'TH_GET_VIRT_HOST_DATA'
-      EXPORTING
-        protocol       = lv_protocol
-        virt_idx       = lv_virt_idx
-      IMPORTING
-        hostname       = lv_host
-        port           = lv_port
-      EXCEPTIONS
-        not_found      = 1
-        internal_error = 2
-        OTHERS         = 3.
+      EXPORTING  protocol       = lv_protocol
+                 virt_idx       = lv_virt_idx
+      IMPORTING  hostname       = lv_host
+                 port           = lv_port
+      EXCEPTIONS not_found      = 1
+                 internal_error = 2
+                 OTHERS         = 3.
     IF sy-subrc <> 0 AND lv_protocol = 1.
       " HTTP port not active: try HTTPS
       lv_protocol = 2.
       CALL FUNCTION 'TH_GET_VIRT_HOST_DATA'
-        EXPORTING
-          protocol       = lv_protocol
-          virt_idx       = lv_virt_idx
-        IMPORTING
-          hostname       = lv_host
-          port           = lv_port
-        EXCEPTIONS
-          not_found      = 1
-          internal_error = 2
-          OTHERS         = 3.
+        EXPORTING  protocol       = lv_protocol
+                   virt_idx       = lv_virt_idx
+        IMPORTING  hostname       = lv_host
+                   port           = lv_port
+        EXCEPTIONS not_found      = 1
+                   internal_error = 2
+                   OTHERS         = 3.
       IF sy-subrc = 0.
         lv_scheme = 'https'.
       ENDIF.
@@ -787,11 +772,9 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
     " this server is reset alone: the RFC session that called runs here
     TRY.
         CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
-          EXPORTING
-            remote  = 'X'
-            tabname = tabname
-          EXCEPTIONS
-            OTHERS  = 1.
+          EXPORTING  remote  = 'X'
+                     tabname = tabname
+          EXCEPTIONS OTHERS  = 1.
         lv_subrc = sy-subrc.
       CATCH cx_sy_dyn_call_illegal_func.
         " SBUF_RESET_BUFFERED_TABLE doesn't exist on old releases (e.g. SAP_BASIS 700)
@@ -805,17 +788,16 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
         RETURN.
       ENDIF.
       CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
-        EXPORTING
-          tabname = tabname
-        EXCEPTIONS
-          OTHERS  = 1.
+        EXPORTING  tabname = tabname
+        EXCEPTIONS OTHERS  = 1.
       lv_subrc = sy-subrc.
     ELSE.
       " Old releases: SBUF_TBX_RESET with SYNC invalidates the table on this server and writes a
       " synchronization record, so the other application servers invalidate it at their next
       " buffer synchronization. Single record buffered tables (e.g. TDEVC, TADIR) live in their
       " own buffer (1), generic and fully buffered tables in the generic buffer (0)
-      SELECT SINGLE pufferung FROM dd09l INTO lv_pufferung
+      SELECT SINGLE pufferung FROM dd09l
+        INTO lv_pufferung
         WHERE tabname  = tabname
           AND as4local = 'A'
           AND as4vers  = '0000'.
@@ -830,12 +812,10 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
       ENDIF.
       TRY.
           CALL FUNCTION 'SBUF_TBX_RESET'
-            EXPORTING
-              buff_id = lv_buff_id
-              sync    = 'X'
-              tabname = tabname
-            EXCEPTIONS
-              OTHERS  = 1.
+            EXPORTING  buff_id = lv_buff_id
+                       sync    = 'X'
+                       tabname = tabname
+            EXCEPTIONS OTHERS  = 1.
           lv_subrc = sy-subrc.
         CATCH cx_sy_dyn_call_error.
           lv_subrc = 1.
@@ -850,7 +830,8 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
   METHOD get_client.
     client = sy-mandt.
-    SELECT SINGLE cccoractiv FROM t000 INTO cccoractiv
+    SELECT SINGLE cccoractiv FROM t000
+      INTO cccoractiv
       WHERE mandt = sy-mandt.
   ENDMETHOD.
 ENDCLASS.

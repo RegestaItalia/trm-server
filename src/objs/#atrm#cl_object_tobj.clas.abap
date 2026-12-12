@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_tobj DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_tobj IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_table_name TYPE tabname,
@@ -46,7 +46,8 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
         CONDENSE lv_table_name.
         IF lv_table_name IS NOT INITIAL.
           CALL METHOD get_tadir_dependency
-            EXPORTING object = 'TABL' obj_name = lv_table_name
+            EXPORTING object     = 'TABL'
+                      obj_name   = lv_table_name
             RECEIVING dependency = ls_dependency.
           APPEND ls_dependency TO dependencies.
         ENDIF.
@@ -78,7 +79,8 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
         TRY.
             CLEAR ls_dependency.
             CALL METHOD get_tadir_dependency
-              EXPORTING object = lv_target obj_name = lv_objname
+              EXPORTING object     = lv_target
+                        obj_name   = lv_objname
               RECEIVING dependency = ls_dependency.
             APPEND ls_dependency TO dependencies.
           CATCH cx_root.
@@ -87,31 +89,28 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
       ENDIF.
 
       " Member tables
-      append_table_dependencies(
-        EXPORTING table_name   = 'OBJS'
-                  where_clause = lv_where
-                  object_field = 'TABNAME'
-                  object_type  = 'TABL'
-        CHANGING  dependencies = dependencies ).
+      append_table_dependencies( EXPORTING table_name   = 'OBJS'
+                                           where_clause = lv_where
+                                           object_field = 'TABNAME'
+                                           object_type  = 'TABL'
+                                 CHANGING  dependencies = dependencies ).
 
       " Generated maintenance dialog (tables and views)
       IF lv_type = 'S' OR lv_type = 'V'.
         CONCATENATE `TABNAME = '` lv_name `'` INTO lv_func_where.
-        append_table_dependencies(
-          EXPORTING table_name   = 'TVDIR'
-                    where_clause = lv_func_where
-                    object_field = 'AREA'
-                    object_type  = 'FUGR'
-          CHANGING  dependencies = dependencies ).
+        append_table_dependencies( EXPORTING table_name   = 'TVDIR'
+                                             where_clause = lv_func_where
+                                             object_field = 'AREA'
+                                             object_type  = 'FUGR'
+                                   CHANGING  dependencies = dependencies ).
       ENDIF.
 
       " Object methods: function module and its function group
-      append_table_dependencies(
-        EXPORTING table_name   = 'OBJM'
-                  where_clause = lv_where
-                  object_field = 'METHODNAME'
-                  object_type  = 'FUNC'
-        CHANGING  dependencies = dependencies ).
+      append_table_dependencies( EXPORTING table_name   = 'OBJM'
+                                           where_clause = lv_where
+                                           object_field = 'METHODNAME'
+                                           object_type  = 'FUNC'
+                                 CHANGING  dependencies = dependencies ).
       TRY.
           lv_table = 'OBJM'.
           CREATE DATA lr_rows TYPE STANDARD TABLE OF (lv_table).
@@ -123,12 +122,11 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
             lv_func = <lv_value>.
             REPLACE ALL OCCURRENCES OF `'` IN lv_func WITH `''`.
             CONCATENATE `FUNCNAME = '` lv_func `'` INTO lv_func_where.
-            append_table_dependencies(
-              EXPORTING table_name   = 'ENLFDIR'
-                        where_clause = lv_func_where
-                        object_field = 'AREA'
-                        object_type  = 'FUGR'
-              CHANGING  dependencies = dependencies ).
+            append_table_dependencies( EXPORTING table_name   = 'ENLFDIR'
+                                                 where_clause = lv_func_where
+                                                 object_field = 'AREA'
+                                                 object_type  = 'FUGR'
+                                       CHANGING  dependencies = dependencies ).
           ENDLOOP.
         CATCH cx_root.
           " optional repository table may not exist in the target system
@@ -156,7 +154,8 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = lv_target obj_name = <lv_tname>
+                  EXPORTING object     = lv_target
+                            obj_name   = <lv_tname>
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -180,7 +179,7 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
             CLEAR lv_off.
             IF lv_docuid(1) = '/'.
               FIND FIRST OCCURRENCE OF '/' IN SECTION OFFSET 1 OF lv_docuid
-                MATCH OFFSET lv_off.
+                   MATCH OFFSET lv_off.
             ENDIF.
             IF lv_off > 0.
               lv_off = lv_off + 1.
@@ -191,7 +190,8 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'DSYS' obj_name = lv_dsys
+                  EXPORTING object     = 'DSYS'
+                            obj_name   = lv_dsys
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -203,8 +203,8 @@ CLASS /atrm/cl_object_tobj IMPLEMENTATION.
       ENDTRY.
     ENDIF.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
-
 ENDCLASS.

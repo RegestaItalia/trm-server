@@ -4,38 +4,37 @@
 CLASS lcl_trm_package DEFINITION.
 
   PUBLIC SECTION.
-
     METHODS constructor
       IMPORTING iv_name     TYPE string
                 iv_registry TYPE string
                 is_manifest TYPE /atrm/if_core=>ty_manifest OPTIONAL
-                iv_manifest TYPE xstring OPTIONAL.
+                iv_manifest TYPE xstring                    OPTIONAL.
 
-    DATA: xmanifest TYPE xstring READ-ONLY,
+    DATA: xmanifest TYPE xstring                    READ-ONLY,
           manifest  TYPE /atrm/if_core=>ty_manifest READ-ONLY,
-          name      TYPE string READ-ONLY,
-          version   TYPE string READ-ONLY,
-          registry  TYPE string READ-ONLY.
+          name      TYPE string                     READ-ONLY,
+          version   TYPE string                     READ-ONLY,
+          registry  TYPE string                     READ-ONLY.
+
   PRIVATE SECTION.
 
 ENDCLASS.
 
-CLASS lcl_trm_package IMPLEMENTATION.
 
+CLASS lcl_trm_package IMPLEMENTATION.
   METHOD constructor.
     me->xmanifest = iv_manifest.
-    me->manifest = is_manifest.
-    me->name = iv_name.
-    me->registry = iv_registry.
-    me->version = me->manifest-version.
+    me->manifest  = is_manifest.
+    me->name      = iv_name.
+    me->registry  = iv_registry.
+    me->version   = me->manifest-version.
   ENDMETHOD.
-
 ENDCLASS.
+
 
 CLASS lcl_trm_manifest DEFINITION CREATE PRIVATE.
 
   PUBLIC SECTION.
-
     METHODS constructor
       IMPORTING is_manifest TYPE /atrm/if_core=>ty_manifest
                 iv_manifest TYPE xstring OPTIONAL.
@@ -48,14 +47,13 @@ CLASS lcl_trm_manifest DEFINITION CREATE PRIVATE.
       RETURNING VALUE(ro_manifest) TYPE REF TO lcl_trm_manifest.
 
   PRIVATE SECTION.
-
     DATA: gv_manifest TYPE xstring,
           gs_manifest TYPE /atrm/if_core=>ty_manifest.
 
 ENDCLASS.
 
-CLASS lcl_trm_manifest IMPLEMENTATION.
 
+CLASS lcl_trm_manifest IMPLEMENTATION.
   METHOD constructor.
     gs_manifest = is_manifest.
     gv_manifest = iv_manifest.
@@ -64,38 +62,37 @@ CLASS lcl_trm_manifest IMPLEMENTATION.
   METHOD from_abap_xml.
     DATA: lv_xml      TYPE xstring,
           ls_manifest TYPE /atrm/if_core=>ty_manifest.
+
     CALL FUNCTION 'SCMS_STRING_TO_XSTRING'
-      EXPORTING
-        text   = iv_xml
-      IMPORTING
-        buffer = lv_xml.
+      EXPORTING text   = iv_xml
+      IMPORTING buffer = lv_xml.
     CHECK lv_xml IS NOT INITIAL.
     TRY.
         CALL TRANSFORMATION id SOURCE XML lv_xml RESULT trm_manifest = ls_manifest.
       CATCH cx_xslt_format_error.
     ENDTRY.
     CHECK ls_manifest IS NOT INITIAL.
-    CREATE OBJECT ro_manifest EXPORTING is_manifest = ls_manifest iv_manifest = lv_xml.
+    CREATE OBJECT ro_manifest
+      EXPORTING is_manifest = ls_manifest
+                iv_manifest = lv_xml.
   ENDMETHOD.
 
   METHOD get_trm_package.
     CREATE OBJECT ro_package
-      EXPORTING
-        iv_name     = gs_manifest-name
-        iv_registry = gs_manifest-registry
-        is_manifest = gs_manifest
-        iv_manifest = gv_manifest.
+      EXPORTING iv_name     = gs_manifest-name
+                iv_registry = gs_manifest-registry
+                is_manifest = gs_manifest
+                iv_manifest = gv_manifest.
   ENDMETHOD.
-
 ENDCLASS.
+
 
 CLASS lcl_trm_transport DEFINITION.
 
   PUBLIC SECTION.
-
     TYPES: tyt_transport TYPE STANDARD TABLE OF REF TO lcl_trm_transport WITH DEFAULT KEY,
            tyt_tdevc     TYPE STANDARD TABLE OF tdevc WITH DEFAULT KEY,
-           tyt_e071      type stANDARD TABLE OF e071 wITH dEFAULT KEY.
+           tyt_e071      TYPE STANDARD TABLE OF e071 WITH DEFAULT KEY.
 
     METHODS constructor
       IMPORTING iv_trkorr    TYPE trkorr
@@ -122,7 +119,6 @@ CLASS lcl_trm_transport DEFINITION.
           migration TYPE flag.
 
   PRIVATE SECTION.
-
     TYPES: BEGIN OF ty_documentation,
              langu   TYPE doku_langu,
              version TYPE dokvers,
@@ -151,10 +147,10 @@ CLASS lcl_trm_transport DEFINITION.
 
 ENDCLASS.
 
-CLASS lcl_trm_transport IMPLEMENTATION.
 
+CLASS lcl_trm_transport IMPLEMENTATION.
   METHOD constructor.
-    me->trkorr = iv_trkorr.
+    me->trkorr    = iv_trkorr.
     me->migration = iv_migration.
   ENDMETHOD.
 
@@ -167,7 +163,10 @@ CLASS lcl_trm_transport IMPLEMENTATION.
 
   METHOD get_e070.
     IF gs_e070 IS INITIAL.
-      SELECT SINGLE trkorr trfunction trstatus as4date as4time FROM e070 INTO CORRESPONDING FIELDS OF gs_e070 WHERE trkorr EQ trkorr.
+      SELECT SINGLE trkorr trfunction trstatus as4date as4time
+        FROM e070
+        INTO CORRESPONDING FIELDS OF gs_e070
+        WHERE trkorr EQ trkorr.
     ENDIF.
     rs_e070 = gs_e070.
   ENDMETHOD.
@@ -177,6 +176,7 @@ CLASS lcl_trm_transport IMPLEMENTATION.
           ls_e071        TYPE e071,
           lv_has_name    TYPE flag,
           lv_has_version TYPE flag.
+
     lt_e071 = get_e071( ).
     READ TABLE lt_e071 TRANSPORTING NO FIELDS WITH KEY pgmid = 'R3TR'.
     CHECK sy-subrc EQ 0. " make it work
@@ -218,20 +218,23 @@ CLASS lcl_trm_transport IMPLEMENTATION.
       SELECT langu dokversion line doktext
         FROM doktl
         INTO CORRESPONDING FIELDS OF TABLE lt_doktl
-        WHERE id EQ 'TA'
+        WHERE id     EQ 'TA'
           AND object EQ trkorr.
-      SORT lt_doktl BY langu dokversion line.
+      SORT lt_doktl BY langu
+                       dokversion
+                       line.
       LOOP AT lt_doktl INTO ls_doktl.
         UNASSIGN <fs_trkorr_doktl>.
         UNASSIGN <fs_trkorr_doktl_line>.
-        READ TABLE lt_trkorr_doktl ASSIGNING <fs_trkorr_doktl> WITH KEY langu = ls_doktl-langu version = ls_doktl-dokversion.
+        READ TABLE lt_trkorr_doktl ASSIGNING <fs_trkorr_doktl> WITH KEY langu   = ls_doktl-langu
+                                                                        version = ls_doktl-dokversion.
         IF sy-subrc <> 0.
           APPEND INITIAL LINE TO lt_trkorr_doktl ASSIGNING <fs_trkorr_doktl>.
-          <fs_trkorr_doktl>-langu = ls_doktl-langu.
+          <fs_trkorr_doktl>-langu   = ls_doktl-langu.
           <fs_trkorr_doktl>-version = ls_doktl-dokversion.
         ENDIF.
         APPEND INITIAL LINE TO <fs_trkorr_doktl>-doc_lines ASSIGNING <fs_trkorr_doktl_line>.
-        <fs_trkorr_doktl_line>-no = ls_doktl-line.
+        <fs_trkorr_doktl_line>-no    = ls_doktl-line.
         <fs_trkorr_doktl_line>-value = ls_doktl-doktext.
         SORT <fs_trkorr_doktl>-doc_lines BY no ASCENDING.
       ENDLOOP.
@@ -241,7 +244,7 @@ CLASS lcl_trm_transport IMPLEMENTATION.
         CLEAR lt_lines.
         CLEAR ls_dokt_line.
         APPEND INITIAL LINE TO gt_docs ASSIGNING <fs_doc>.
-        <fs_doc>-langu = ls_trkorr_doktl-langu.
+        <fs_doc>-langu   = ls_trkorr_doktl-langu.
         <fs_doc>-version = ls_trkorr_doktl-version.
         LOOP AT ls_trkorr_doktl-doc_lines INTO ls_dokt_line.
           APPEND ls_dokt_line-value TO lt_lines.
@@ -273,6 +276,7 @@ CLASS lcl_trm_transport IMPLEMENTATION.
 
   METHOD get_latest.
     DATA lo_transport TYPE REF TO lcl_trm_transport.
+
     LOOP AT it_transports INTO lo_transport.
       IF ro_transport IS NOT BOUND.
         ro_transport = lo_transport.
@@ -286,6 +290,7 @@ CLASS lcl_trm_transport IMPLEMENTATION.
 
   METHOD get_date.
     DATA ls_e070 TYPE e070.
+
     ls_e070 = get_e070( ).
     CONVERT DATE ls_e070-as4date TIME ls_e070-as4time INTO TIME STAMP rv_date TIME ZONE sy-zonlo.
   ENDMETHOD.
@@ -301,6 +306,7 @@ CLASS lcl_trm_transport IMPLEMENTATION.
           ls_tadir      LIKE LINE OF lt_tadir,
           lt_tdevc      TYPE STANDARD TABLE OF tdevc.
     FIELD-SYMBOLS <fs_tadir_conv> TYPE tadir.
+
     IF gt_tdevc[] IS INITIAL.
       lt_e071 = get_e071( ).
       gt_tdevc = get_tdevc_from_e071( lt_e071 ).
@@ -318,21 +324,22 @@ CLASS lcl_trm_transport IMPLEMENTATION.
           ls_tadir      LIKE LINE OF lt_tadir,
           lt_tdevc      TYPE STANDARD TABLE OF tdevc.
     FIELD-SYMBOLS <fs_tadir_conv> TYPE tadir.
+
     LOOP AT it_e071 INTO ls_e071 WHERE pgmid EQ 'R3TR'.
       UNASSIGN <fs_tadir_conv>.
       IF ls_e071-object EQ 'DEVC'.
         APPEND ls_e071-obj_name TO lt_devclass.
       ENDIF.
       APPEND INITIAL LINE TO lt_tadir_conv ASSIGNING <fs_tadir_conv>.
-      <fs_tadir_conv>-pgmid = ls_e071-pgmid.
-      <fs_tadir_conv>-object = ls_e071-object.
+      <fs_tadir_conv>-pgmid    = ls_e071-pgmid.
+      <fs_tadir_conv>-object   = ls_e071-object.
       <fs_tadir_conv>-obj_name = ls_e071-obj_name.
     ENDLOOP.
     IF lt_tadir_conv[] IS NOT INITIAL.
       SELECT devclass FROM tadir
-      INTO CORRESPONDING FIELDS OF TABLE lt_tadir
-      FOR ALL ENTRIES IN lt_tadir_conv
-      WHERE pgmid EQ lt_tadir_conv-pgmid AND object EQ lt_tadir_conv-object AND obj_name EQ lt_tadir_conv-obj_name.
+        INTO CORRESPONDING FIELDS OF TABLE lt_tadir
+        FOR ALL ENTRIES IN lt_tadir_conv
+        WHERE pgmid EQ lt_tadir_conv-pgmid AND object EQ lt_tadir_conv-object AND obj_name EQ lt_tadir_conv-obj_name.
       LOOP AT lt_tadir INTO ls_tadir.
         APPEND ls_tadir-devclass TO lt_devclass.
       ENDLOOP.
@@ -351,10 +358,9 @@ CLASS lcl_trm_transport IMPLEMENTATION.
     DELETE ADJACENT DUPLICATES FROM lt_devclass.
     IF lt_devclass[] IS NOT INITIAL.
       SELECT * FROM tdevc
-      INTO CORRESPONDING FIELDS OF TABLE rt_tdevc
-      FOR ALL ENTRIES IN lt_devclass
-      WHERE devclass EQ lt_devclass-table_line.
+        INTO CORRESPONDING FIELDS OF TABLE rt_tdevc
+        FOR ALL ENTRIES IN lt_devclass
+        WHERE devclass EQ lt_devclass-table_line.
     ENDIF.
   ENDMETHOD.
-
 ENDCLASS.

@@ -9,43 +9,51 @@ CLASS /atrm/cl_object DEFINITION
     TYPES: tyt_senvi TYPE STANDARD TABLE OF senvi.
 
     DATA: key   TYPE /atrm/object READ-ONLY,
-          senvi TYPE tyt_senvi READ-ONLY.
+          senvi TYPE tyt_senvi    READ-ONLY.
 
     METHODS constructor
       IMPORTING key TYPE /atrm/object.
 
   PROTECTED SECTION.
     DATA: senvi_read TYPE flag.
+
     METHODS read_senvi.
+
     CLASS-METHODS get_tadir_dependency
       IMPORTING object            TYPE any
                 obj_name          TYPE any
       RETURNING VALUE(dependency) TYPE /atrm/object_dependency
       RAISING   /atrm/cx_exception.
+
     CLASS-METHODS get_tfdir_dependency
       IMPORTING funcname          TYPE any
       RETURNING VALUE(dependency) TYPE /atrm/object_dependency
       RAISING   /atrm/cx_exception.
+
     CLASS-METHODS get_cds_dependency
       IMPORTING entity     TYPE any
       EXPORTING dependency TYPE /atrm/object_dependency
       RAISING   /atrm/cx_exception.
+
     CLASS-METHODS append_table_dependencies
       IMPORTING table_name   TYPE tabname
                 where_clause TYPE string
                 object_field TYPE fieldname
                 object_type  TYPE trobjtype
       CHANGING  dependencies TYPE /atrm/object_dependency_t.
+
     CLASS-METHODS append_typed_dependencies
       IMPORTING table_name        TYPE tabname
                 where_clause      TYPE string
                 object_field      TYPE fieldname
                 object_type_field TYPE fieldname
       CHANGING  dependencies      TYPE /atrm/object_dependency_t.
+
     CLASS-METHODS get_entity_dependency
       IMPORTING entity     TYPE any
       EXPORTING dependency TYPE /atrm/object_dependency
       RAISING   /atrm/cx_exception.
+
     CLASS-METHODS append_senvi_table_deps
       IMPORTING table_name   TYPE tabname
                 where_clause TYPE string
@@ -53,6 +61,7 @@ CLASS /atrm/cl_object DEFINITION
                 object_field TYPE fieldname
                 origin       TYPE REF TO /atrm/if_object
       CHANGING  dependencies TYPE /atrm/object_dependency_t.
+
     CLASS-METHODS append_composite_deps
       IMPORTING table_name    TYPE tabname
                 where_clause  TYPE string
@@ -61,31 +70,31 @@ CLASS /atrm/cl_object DEFINITION
                 second_offset TYPE i
                 object_type   TYPE trobjtype
       CHANGING  dependencies  TYPE /atrm/object_dependency_t.
+
     CLASS-METHODS append_lrep_dependencies
       IMPORTING object_type  TYPE trobjtype
                 object_name  TYPE sobj_name
       CHANGING  dependencies TYPE /atrm/object_dependency_t.
+
     CLASS-METHODS append_sdok_class_deps
       IMPORTING table_name   TYPE tabname
                 where_clause TYPE string
                 class_field  TYPE fieldname
       CHANGING  dependencies TYPE /atrm/object_dependency_t.
-CLASS-METHODS utf8_to_string
+
+    CLASS-METHODS utf8_to_string
       IMPORTING utf8          TYPE xstring
       RETURNING VALUE(string) TYPE string
       RAISING   cx_sy_conversion_codepage.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object IMPLEMENTATION.
-
-
   METHOD constructor.
     me->key = key.
   ENDMETHOD.
-
 
   METHOD read_senvi.
     DATA: lv_obj_type TYPE seu_obj,
@@ -97,14 +106,11 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     lv_obj_type = key-object.
     lv_obj_name = key-obj_name.
     CALL FUNCTION 'REPOSITORY_ENVIRONMENT_ALL'
-      EXPORTING
-        obj_type        = lv_obj_type
-        object_name     = lv_obj_name
-        deep            = '1'
-      TABLES
-        environment_tab = senvi.
+      EXPORTING obj_type        = lv_obj_type
+                object_name     = lv_obj_name
+                deep            = '1'
+      TABLES    environment_tab = senvi.
   ENDMETHOD.
-
 
   METHOD get_tadir_dependency.
     DATA: lv_tabname                 TYPE tabname,
@@ -120,7 +126,8 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     CONCATENATE 'R3TR' object obj_name INTO lv_tabkey.
 
     LOOP AT /atrm/cl_object_dispacher=>dependencies INTO ls_dispatcher_dependencies.
-      READ TABLE ls_dispatcher_dependencies-dependencies INTO dependency WITH KEY tabname = lv_tabname tabkey = lv_tabkey.
+      READ TABLE ls_dispatcher_dependencies-dependencies INTO dependency WITH KEY tabname = lv_tabname
+                                                                                  tabkey  = lv_tabkey.
       CHECK sy-subrc EQ 0.
       RETURN.
     ENDLOOP.
@@ -129,26 +136,23 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     lt_trm_packages = lo_singleton->get_installed_packages( ).
     SELECT SINGLE devclass FROM tadir INTO lv_devclass WHERE pgmid = 'R3TR' AND object = object AND obj_name = obj_name.
     IF sy-subrc EQ 0.
-      dependency-tabname = lv_tabname.
-      dependency-tabkey = lv_tabkey.
+      dependency-tabname  = lv_tabname.
+      dependency-tabkey   = lv_tabkey.
       dependency-devclass = lv_devclass.
       CHECK lv_devclass IS NOT INITIAL.
       LOOP AT lt_trm_packages INTO ls_trm_package.
         READ TABLE ls_trm_package-packages TRANSPORTING NO FIELDS WITH KEY table_line = lv_devclass.
         CHECK sy-subrc EQ 0.
-        dependency-trm_package_name = ls_trm_package-package_name.
+        dependency-trm_package_name     = ls_trm_package-package_name.
         dependency-trm_package_registry = ls_trm_package-package_registry.
         EXIT.
       ENDLOOP.
     ELSE.
       CONCATENATE 'R3TR' object obj_name 'is not in TADIR' INTO lv_message SEPARATED BY space.
-      /atrm/cx_exception=>raise(
-        iv_reason  = /atrm/cx_exception=>c_reason-generic
-        iv_message = lv_message
-      ).
+      /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-generic
+                                 iv_message = lv_message ).
     ENDIF.
   ENDMETHOD.
-
 
   METHOD get_tfdir_dependency.
     DATA: lv_tabname                 TYPE tabname,
@@ -164,7 +168,8 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     lv_tabkey = funcname.
 
     LOOP AT /atrm/cl_object_dispacher=>dependencies INTO ls_dispatcher_dependencies.
-      READ TABLE ls_dispatcher_dependencies-dependencies INTO dependency WITH KEY tabname = lv_tabname tabkey = lv_tabkey.
+      READ TABLE ls_dispatcher_dependencies-dependencies INTO dependency WITH KEY tabname = lv_tabname
+                                                                                  tabkey  = lv_tabkey.
       CHECK sy-subrc EQ 0.
       RETURN.
     ENDLOOP.
@@ -173,29 +178,28 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     lt_trm_packages = lo_singleton->get_installed_packages( ).
     SELECT SINGLE tadir~devclass
       FROM tadir
-      INNER JOIN v_fdir ON tadir~obj_name = v_fdir~area
-      INTO lv_devclass WHERE tadir~pgmid = 'R3TR' AND tadir~object = 'FUGR' AND v_fdir~funcname = funcname.
+             INNER JOIN
+               v_fdir ON tadir~obj_name = v_fdir~area
+      INTO lv_devclass
+      WHERE tadir~pgmid = 'R3TR' AND tadir~object = 'FUGR' AND v_fdir~funcname = funcname.
     IF sy-subrc EQ 0.
-      dependency-tabname = lv_tabname.
-      dependency-tabkey = lv_tabkey.
+      dependency-tabname  = lv_tabname.
+      dependency-tabkey   = lv_tabkey.
       dependency-devclass = lv_devclass.
       CHECK lv_devclass IS NOT INITIAL.
       LOOP AT lt_trm_packages INTO ls_trm_package.
         READ TABLE ls_trm_package-packages TRANSPORTING NO FIELDS WITH KEY table_line = lv_devclass.
         CHECK sy-subrc EQ 0.
-        dependency-trm_package_name = ls_trm_package-package_name.
+        dependency-trm_package_name     = ls_trm_package-package_name.
         dependency-trm_package_registry = ls_trm_package-package_registry.
         EXIT.
       ENDLOOP.
     ELSE.
       CONCATENATE 'Cannot find function group of' lv_tabkey INTO lv_message SEPARATED BY space.
-      /atrm/cx_exception=>raise(
-        iv_reason  = /atrm/cx_exception=>c_reason-generic
-        iv_message = lv_message
-      ).
+      /atrm/cx_exception=>raise( iv_reason  = /atrm/cx_exception=>c_reason-generic
+                                 iv_message = lv_message ).
     ENDIF.
   ENDMETHOD.
-
 
   METHOD /atrm/if_object~get_dependencies.
     DATA: ls_senvi TYPE senvi,
@@ -206,19 +210,15 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     LOOP AT senvi INTO ls_senvi.
       CLEAR lo_map.
       CALL METHOD ('/ATRM/CL_SENVI_MAP')=>('GET')
-        EXPORTING
-          senvi  = ls_senvi
-          origin = me
-        RECEIVING
-          map    = lo_map
-      .
+        EXPORTING senvi  = ls_senvi
+                  origin = me
+        RECEIVING map    = lo_map.
       CHECK lo_map IS BOUND.
       CALL METHOD lo_map->map_dependencies
-        CHANGING
-          deps = dependencies
-      .
+        CHANGING deps = dependencies.
     ENDLOOP.
   ENDMETHOD.
+
   METHOD get_cds_dependency.
     DATA:
       lr_row   TYPE REF TO data,
@@ -234,11 +234,9 @@ CLASS /atrm/cl_object IMPLEMENTATION.
 
     TRY.
         CALL METHOD get_tadir_dependency
-          EXPORTING
-            object     = 'DDLS'
-            obj_name   = lv_name
-          RECEIVING
-            dependency = dependency.
+          EXPORTING object     = 'DDLS'
+                    obj_name   = lv_name
+          RECEIVING dependency = dependency.
         RETURN.
       CATCH cx_root.
         " the entity name can differ from the DDLS source name
@@ -257,15 +255,14 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         CHECK sy-subrc = 0.
         CHECK <lv_value> IS NOT INITIAL.
         CALL METHOD get_tadir_dependency
-          EXPORTING
-            object     = 'DDLS'
-            obj_name   = <lv_value>
-          RECEIVING
-            dependency = dependency.
+          EXPORTING object     = 'DDLS'
+                    obj_name   = <lv_value>
+          RECEIVING dependency = dependency.
       CATCH cx_root.
         " optional CDS dependency API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
+
   METHOD append_table_dependencies.
     DATA:
       lr_table      TYPE REF TO data,
@@ -279,7 +276,8 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     TRY.
         CREATE DATA lr_table TYPE STANDARD TABLE OF (table_name).
         ASSIGN lr_table->* TO <lt_rows>.
-        SELECT * FROM (table_name)
+        SELECT *
+          FROM (table_name)
           INTO TABLE <lt_rows>
           WHERE (where_clause).
 
@@ -293,29 +291,21 @@ CLASS /atrm/cl_object IMPLEMENTATION.
               CASE object_type.
                 WHEN 'CDS'.
                   CALL METHOD get_cds_dependency
-                    EXPORTING
-                      entity     = <lv_value>
-                    IMPORTING
-                      dependency = ls_dependency.
+                    EXPORTING entity     = <lv_value>
+                    IMPORTING dependency = ls_dependency.
                 WHEN 'ENTY'.
                   CALL METHOD get_entity_dependency
-                    EXPORTING
-                      entity     = <lv_value>
-                    IMPORTING
-                      dependency = ls_dependency.
+                    EXPORTING entity     = <lv_value>
+                    IMPORTING dependency = ls_dependency.
                 WHEN 'FUNC'.
                   CALL METHOD get_tfdir_dependency
-                    EXPORTING
-                      funcname   = <lv_value>
-                    RECEIVING
-                      dependency = ls_dependency.
+                    EXPORTING funcname   = <lv_value>
+                    RECEIVING dependency = ls_dependency.
                 WHEN OTHERS.
                   CALL METHOD get_tadir_dependency
-                    EXPORTING
-                      object     = object_type
-                      obj_name   = <lv_value>
-                    RECEIVING
-                      dependency = ls_dependency.
+                    EXPORTING object     = object_type
+                              obj_name   = <lv_value>
+                    RECEIVING dependency = ls_dependency.
               ENDCASE.
               IF ls_dependency IS NOT INITIAL.
                 APPEND ls_dependency TO dependencies.
@@ -328,6 +318,7 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
   ENDMETHOD.
+
   METHOD append_typed_dependencies.
     DATA:
       lr_table      TYPE REF TO data,
@@ -342,28 +333,27 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     TRY.
         CREATE DATA lr_table TYPE STANDARD TABLE OF (table_name).
         ASSIGN lr_table->* TO <lt_rows>.
-        SELECT * FROM (table_name)
+        SELECT *
+          FROM (table_name)
           INTO TABLE <lt_rows>
           WHERE (where_clause).
 
         LOOP AT <lt_rows> ASSIGNING <ls_row>.
           ASSIGN COMPONENT object_type_field OF STRUCTURE <ls_row>
-            TO <lv_type>.
+                 TO <lv_type>.
           CHECK sy-subrc = 0.
           CHECK <lv_type> IS NOT INITIAL.
           ASSIGN COMPONENT object_field OF STRUCTURE <ls_row>
-            TO <lv_object>.
+                 TO <lv_object>.
           CHECK sy-subrc = 0.
           CHECK <lv_object> IS NOT INITIAL.
 
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = <lv_type>
-                  obj_name   = <lv_object>
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = <lv_type>
+                          obj_name   = <lv_object>
+                RECEIVING dependency = ls_dependency.
               IF ls_dependency IS NOT INITIAL.
                 APPEND ls_dependency TO dependencies.
               ENDIF.
@@ -375,13 +365,12 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
   ENDMETHOD.
+
   METHOD get_entity_dependency.
     TRY.
         CALL METHOD get_cds_dependency
-          EXPORTING
-            entity     = entity
-          IMPORTING
-            dependency = dependency.
+          EXPORTING entity     = entity
+          IMPORTING dependency = dependency.
         IF dependency IS NOT INITIAL.
           RETURN.
         ENDIF.
@@ -391,11 +380,9 @@ CLASS /atrm/cl_object IMPLEMENTATION.
 
     TRY.
         CALL METHOD get_tadir_dependency
-          EXPORTING
-            object     = 'TABL'
-            obj_name   = entity
-          RECEIVING
-            dependency = dependency.
+          EXPORTING object     = 'TABL'
+                    obj_name   = entity
+          RECEIVING dependency = dependency.
         RETURN.
       CATCH cx_root.
         " the entity can be a view
@@ -403,15 +390,14 @@ CLASS /atrm/cl_object IMPLEMENTATION.
 
     TRY.
         CALL METHOD get_tadir_dependency
-          EXPORTING
-            object     = 'VIEW'
-            obj_name   = entity
-          RECEIVING
-            dependency = dependency.
+          EXPORTING object     = 'VIEW'
+                    obj_name   = entity
+          RECEIVING dependency = dependency.
       CATCH cx_root.
         " optional entity may not exist in the target system
     ENDTRY.
   ENDMETHOD.
+
   METHOD append_senvi_table_deps.
     DATA:
       lr_table  TYPE REF TO data,
@@ -429,7 +415,8 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         lo_origin ?= origin.
         CREATE DATA lr_table TYPE STANDARD TABLE OF (table_name).
         ASSIGN lr_table->* TO <lt_rows>.
-        SELECT * FROM (table_name)
+        SELECT *
+          FROM (table_name)
           INTO TABLE <lt_rows>
           WHERE (where_clause).
 
@@ -437,26 +424,23 @@ CLASS /atrm/cl_object IMPLEMENTATION.
           ASSIGN COMPONENT type_field OF STRUCTURE <ls_row> TO <lv_type>.
           CHECK sy-subrc = 0.
           ASSIGN COMPONENT object_field OF STRUCTURE <ls_row>
-            TO <lv_object>.
+                 TO <lv_object>.
           CHECK sy-subrc = 0.
           CHECK <lv_type> IS NOT INITIAL.
           CHECK <lv_object> IS NOT INITIAL.
 
           CLEAR ls_senvi.
-          ls_senvi-type = <lv_type>.
+          ls_senvi-type   = <lv_type>.
           ls_senvi-object = <lv_object>.
           TRY.
               CLEAR lo_map.
               CALL METHOD /atrm/cl_senvi_map=>get
-                EXPORTING
-                  senvi  = ls_senvi
-                  origin = lo_origin
-                RECEIVING
-                  map    = lo_map.
+                EXPORTING senvi  = ls_senvi
+                          origin = lo_origin
+                RECEIVING map    = lo_map.
               CHECK lo_map IS BOUND.
               CALL METHOD lo_map->map_dependencies
-                CHANGING
-                  deps = dependencies.
+                CHANGING deps = dependencies.
             CATCH cx_root.
               " optional mapped dependency may not exist
           ENDTRY.
@@ -465,6 +449,7 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
   ENDMETHOD.
+
   METHOD append_composite_deps.
     DATA:
       lr_table      TYPE REF TO data,
@@ -482,7 +467,8 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     TRY.
         CREATE DATA lr_table TYPE STANDARD TABLE OF (table_name).
         ASSIGN lr_table->* TO <lt_rows>.
-        SELECT * FROM (table_name)
+        SELECT *
+          FROM (table_name)
           INTO TABLE <lt_rows>
           WHERE (where_clause).
 
@@ -502,11 +488,9 @@ CLASS /atrm/cl_object IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = object_type
-                  obj_name   = lv_object
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = object_type
+                          obj_name   = lv_object
+                RECEIVING dependency = ls_dependency.
               IF ls_dependency IS NOT INITIAL.
                 APPEND ls_dependency TO dependencies.
               ENDIF.
@@ -518,6 +502,7 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
   ENDMETHOD.
+
   METHOD append_lrep_dependencies.
     DATA:
       lr_contents    TYPE REF TO data,
@@ -555,13 +540,16 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         REPLACE ALL OCCURRENCES OF '''' IN lv_trobjname WITH ''''''.
         CONCATENATE 'TROBJTYPE = ''' lv_trobjtype
                     ''' AND TROBJNAME = ''' lv_trobjname ''''
-          INTO lv_where.
-        SELECT * FROM (lv_dcont)
+                    INTO lv_where.
+        SELECT *
+          FROM (lv_dcont)
           INTO TABLE <lt_contents>
           WHERE (lv_where).
 
         LOOP AT <lt_contents> ASSIGNING <ls_content>.
-          CLEAR: lv_source_name, lv_source_type, lv_source_ns.
+          CLEAR: lv_source_name,
+                 lv_source_type,
+                 lv_source_ns.
           ASSIGN COMPONENT 'NAME' OF STRUCTURE <ls_content> TO <lv_value>.
           IF sy-subrc = 0.
             lv_source_name = <lv_value>.
@@ -582,16 +570,19 @@ CLASS /atrm/cl_object IMPLEMENTATION.
                       ''' ) OR ( NAME_1 = ''' lv_source_name
                       ''' AND TYPE_1 = ''' lv_source_type
                       ''' AND NAMESPACE_1 = ''' lv_source_ns ''' )'
-            INTO lv_where.
+                      INTO lv_where.
 
           CREATE DATA lr_references TYPE STANDARD TABLE OF (lv_dref).
           ASSIGN lr_references->* TO <lt_refs>.
-          SELECT * FROM (lv_dref)
+          SELECT *
+            FROM (lv_dref)
             INTO TABLE <lt_refs>
             WHERE (lv_where).
 
           LOOP AT <lt_refs> ASSIGNING <ls_ref>.
-            CLEAR: lv_target_name, lv_target_type, lv_target_ns.
+            CLEAR: lv_target_name,
+                   lv_target_type,
+                   lv_target_ns.
             ASSIGN COMPONENT 'NAME_2' OF STRUCTURE <ls_ref> TO <lv_value>.
             IF sy-subrc = 0.
               lv_target_name = <lv_value>.
@@ -613,22 +604,25 @@ CLASS /atrm/cl_object IMPLEMENTATION.
             CONCATENATE 'NAME = ''' lv_target_name
                         ''' AND TYPE = ''' lv_target_type
                         ''' AND NAMESPACE = ''' lv_target_ns ''''
-              INTO lv_where.
+                        INTO lv_where.
 
             CREATE DATA lr_target TYPE (lv_dcont).
             ASSIGN lr_target->* TO <ls_target>.
-            SELECT SINGLE * FROM (lv_dcont)
+            SELECT SINGLE *
+              FROM (lv_dcont)
               INTO <ls_target>
               WHERE (lv_where).
             CHECK sy-subrc = 0.
 
-            CLEAR: lv_trobjtype, lv_trobjname, ls_dependency.
+            CLEAR: lv_trobjtype,
+                   lv_trobjname,
+                   ls_dependency.
             ASSIGN COMPONENT 'TROBJTYPE' OF STRUCTURE <ls_target>
-              TO <lv_value>.
+                   TO <lv_value>.
             CHECK sy-subrc = 0.
             lv_trobjtype = <lv_value>.
             ASSIGN COMPONENT 'TROBJNAME' OF STRUCTURE <ls_target>
-              TO <lv_value>.
+                   TO <lv_value>.
             CHECK sy-subrc = 0.
             lv_trobjname = <lv_value>.
             CHECK lv_trobjtype IS NOT INITIAL.
@@ -636,11 +630,9 @@ CLASS /atrm/cl_object IMPLEMENTATION.
 
             TRY.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING
-                    object     = lv_trobjtype
-                    obj_name   = lv_trobjname
-                  RECEIVING
-                    dependency = ls_dependency.
+                  EXPORTING object     = lv_trobjtype
+                            obj_name   = lv_trobjname
+                  RECEIVING dependency = ls_dependency.
                 IF ls_dependency IS NOT INITIAL.
                   APPEND ls_dependency TO dependencies.
                 ENDIF.
@@ -653,6 +645,7 @@ CLASS /atrm/cl_object IMPLEMENTATION.
         " LRep dependency tables may not exist in the target system
     ENDTRY.
   ENDMETHOD.
+
   METHOD append_sdok_class_deps.
     DATA:
       lr_classes     TYPE REF TO data,
@@ -673,7 +666,8 @@ CLASS /atrm/cl_object IMPLEMENTATION.
     TRY.
         CREATE DATA lr_classes TYPE STANDARD TABLE OF (table_name).
         ASSIGN lr_classes->* TO <lt_classes>.
-        SELECT * FROM (table_name)
+        SELECT *
+          FROM (table_name)
           INTO TABLE <lt_classes>
           WHERE (where_clause).
 
@@ -688,7 +682,8 @@ CLASS /atrm/cl_object IMPLEMENTATION.
           CREATE DATA lr_definition TYPE (lv_table).
           ASSIGN lr_definition->* TO <ls_definition>.
           CONCATENATE 'ENTITY = ''' lv_name '''' INTO lv_where.
-          SELECT SINGLE * FROM (lv_table)
+          SELECT SINGLE *
+            FROM (lv_table)
             INTO <ls_definition>
             WHERE (lv_where).
           CHECK sy-subrc = 0.
@@ -714,11 +709,9 @@ CLASS /atrm/cl_object IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = lv_object_type
-                  obj_name   = lv_name
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = lv_object_type
+                          obj_name   = lv_name
+                RECEIVING dependency = ls_dependency.
               IF ls_dependency IS NOT INITIAL.
                 APPEND ls_dependency TO dependencies.
               ENDIF.
@@ -734,8 +727,10 @@ CLASS /atrm/cl_object IMPLEMENTATION.
   METHOD utf8_to_string.
     " CL_ABAP_CODEPAGE is not on 7.00: CL_ABAP_CONV_IN_CE is
     DATA lo_conv TYPE REF TO cl_abap_conv_in_ce.
+
     CHECK utf8 IS NOT INITIAL.
-    lo_conv = cl_abap_conv_in_ce=>create( input = utf8 encoding = 'UTF-8' ).
+    lo_conv = cl_abap_conv_in_ce=>create( input    = utf8
+                                          encoding = 'UTF-8' ).
     lo_conv->read( IMPORTING data = string ).
   ENDMETHOD.
 ENDCLASS.

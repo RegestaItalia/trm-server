@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_dteb DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_dteb IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name  TYPE sobj_name,
@@ -23,13 +23,10 @@ CLASS /atrm/cl_object_dteb IMPLEMENTATION.
     CONCATENATE 'BUFFER_NAME = ''' lv_name '''' INTO lv_where.
 
     CALL METHOD append_table_dependencies
-      EXPORTING
-        table_name   = 'DDDTEB_HEADER'
-        where_clause = lv_where
-        object_field = 'BUFFERED_ENTITY'
-        object_type  = 'CDS'
-      CHANGING
-        dependencies = dependencies.
+      EXPORTING table_name   = 'DDDTEB_HEADER'
+                where_clause = lv_where
+                object_field = 'BUFFERED_ENTITY'
+                object_type  = 'CDS'
+      CHANGING  dependencies = dependencies.
   ENDMETHOD.
-
 ENDCLASS.

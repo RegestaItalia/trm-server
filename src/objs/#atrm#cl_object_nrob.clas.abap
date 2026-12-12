@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_nrob DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_nrob IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     TYPES:
       BEGIN OF lty_field,
@@ -30,40 +30,37 @@ CLASS /atrm/cl_object_nrob IMPLEMENTATION.
       <lv_obj_name> TYPE any.
 
     TRY.
-        SELECT SINGLE *
-          FROM tnro
+        SELECT SINGLE * FROM tnro
           INTO ls_tnro
           WHERE object = me->key-obj_name.
 
         CHECK sy-subrc = 0.
 
         ls_field-component = 'DTELSOBJ'.
-        ls_field-object = 'DTEL'.
+        ls_field-object    = 'DTEL'.
         APPEND ls_field TO lt_fields.
         ls_field-component = 'NRTAB'.
-        ls_field-object = 'TABL'.
+        ls_field-object    = 'TABL'.
         APPEND ls_field TO lt_fields.
         ls_field-component = 'NRELTXTTAB'.
-        ls_field-object = 'TABL'.
+        ls_field-object    = 'TABL'.
         APPEND ls_field TO lt_fields.
         ls_field-component = 'DOMLEN'.
-        ls_field-object = 'DOMA'.
+        ls_field-object    = 'DOMA'.
         APPEND ls_field TO lt_fields.
 
         LOOP AT lt_fields INTO ls_field.
           ASSIGN COMPONENT ls_field-component OF STRUCTURE ls_tnro
-            TO <lv_obj_name>.
+                 TO <lv_obj_name>.
           CHECK sy-subrc = 0.
           CHECK <lv_obj_name> IS NOT INITIAL.
 
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = ls_field-object
-                  obj_name   = <lv_obj_name>
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = ls_field-object
+                          obj_name   = <lv_obj_name>
+                RECEIVING dependency = ls_dependency.
 
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -74,5 +71,4 @@ CLASS /atrm/cl_object_nrob IMPLEMENTATION.
         " optional number range API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

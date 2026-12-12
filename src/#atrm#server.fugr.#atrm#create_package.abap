@@ -13,11 +13,8 @@ FUNCTION /atrm/create_package.
 
   TRY.
       CALL METHOD ('/ATRM/CL_PACKAGE')=>('CREATE')
-        EXPORTING
-          data = data
-      .
+        EXPORTING data = data.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

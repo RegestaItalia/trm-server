@@ -14,14 +14,10 @@ FUNCTION /atrm/get_tr_import_status.
   PERFORM check_auth.
 
   TRY.
-      CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
-      status = go_transport->get_import_status(
-          system = system
-      ).
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
+      status = go_transport->get_import_status( system = system ).
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
-
-
 ENDFUNCTION.

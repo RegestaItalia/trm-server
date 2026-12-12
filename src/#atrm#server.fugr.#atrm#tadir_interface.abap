@@ -17,18 +17,15 @@ FUNCTION /atrm/tadir_interface.
   PERFORM check_auth.
 
   TRY.
-    CALL METHOD ('/ATRM/CL_UTILITIES')=>('TADIR_INTERFACE')
-      EXPORTING
-        pgmid     = pgmid
-        object    = object
-        objname   = obj_name
-        devclass  = devclass
-        srcsystem = srcsystem
-        author    = author
-        genflag   = set_genflag
-    .
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CALL METHOD ('/ATRM/CL_UTILITIES')=>('TADIR_INTERFACE')
+        EXPORTING pgmid     = pgmid
+                  object    = object
+                  objname   = obj_name
+                  devclass  = devclass
+                  srcsystem = srcsystem
+                  author    = author
+                  genflag   = set_genflag.
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

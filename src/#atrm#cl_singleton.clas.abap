@@ -1,10 +1,9 @@
 CLASS /atrm/cl_singleton DEFINITION
   PUBLIC
   FINAL
-  CREATE PRIVATE .
+  CREATE PRIVATE.
 
   PUBLIC SECTION.
-
     CLASS-METHODS get
       RETURNING VALUE(singleton) TYPE REF TO /atrm/cl_singleton.
 
@@ -16,17 +15,17 @@ CLASS /atrm/cl_singleton DEFINITION
       RAISING   /atrm/cx_exception.
 
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     CLASS-DATA: go_singleton TYPE REF TO /atrm/cl_singleton.
+
     DATA: gt_packages    TYPE /atrm/packages_t,
           gt_object_text TYPE /atrm/cl_utilities=>tyt_ko100.
 
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_singleton IMPLEMENTATION.
-
   METHOD get.
     IF go_singleton IS NOT BOUND.
       CREATE OBJECT go_singleton.
@@ -44,10 +43,8 @@ CLASS /atrm/cl_singleton IMPLEMENTATION.
   METHOD get_supported_object_types.
     IF gt_object_text[] IS INITIAL.
       CALL METHOD ('/ATRM/CL_UTILITIES')=>('GET_SUPPORTED_OBJECT_TYPES')
-        IMPORTING object_text = gt_object_text
-      .
+        IMPORTING object_text = gt_object_text.
     ENDIF.
     object_text[] = gt_object_text[].
   ENDMETHOD.
-
 ENDCLASS.

@@ -1,5 +1,5 @@
 INTERFACE /atrm/if_core
-  PUBLIC .
+  PUBLIC.
   TYPES: BEGIN OF ty_dependency,
            name      TYPE string,
            registry  TYPE string,

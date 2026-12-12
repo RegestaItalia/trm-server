@@ -1,4 +1,4 @@
-FUNCTION /ATRM/DELETE_LOG_POLLING.
+FUNCTION /atrm/delete_log_polling.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -11,13 +11,10 @@ FUNCTION /ATRM/DELETE_LOG_POLLING.
   PERFORM check_auth.
 
   TRY.
-      CREATE OBJECT go_log EXPORTING id = id.
+      CREATE OBJECT go_log
+        EXPORTING id = id.
       go_log->delete( ).
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
-
-
-
 ENDFUNCTION.

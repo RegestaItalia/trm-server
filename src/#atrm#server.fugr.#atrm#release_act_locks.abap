@@ -1,4 +1,4 @@
-FUNCTION /ATRM/RELEASE_ACT_LOCKS.
+FUNCTION /atrm/release_act_locks.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -12,9 +12,8 @@ FUNCTION /ATRM/RELEASE_ACT_LOCKS.
   PERFORM check_auth.
   TRY.
       CALL METHOD ('/ATRM/CL_ACTION_LOCK')=>('RELEASE')
-        EXPORTING
-          it_keys = keys
-          iv_owner_token = owner_token.
+        EXPORTING it_keys        = keys
+                  iv_owner_token = owner_token.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.

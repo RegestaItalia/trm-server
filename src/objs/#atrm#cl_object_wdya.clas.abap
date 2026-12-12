@@ -1,11 +1,13 @@
 CLASS /atrm/cl_object_wdya DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     METHODS append_icf_service
       IMPORTING path         TYPE string
@@ -13,9 +15,7 @@ CLASS /atrm/cl_object_wdya DEFINITION
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_wdya IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name       TYPE string,
@@ -35,8 +35,7 @@ CLASS /atrm/cl_object_wdya IMPLEMENTATION.
       <lt_rows> TYPE STANDARD TABLE,
       <ls_row>  TYPE any.
 
-    super->/atrm/if_object~get_dependencies(
-      IMPORTING dependencies = dependencies ).
+    super->/atrm/if_object~get_dependencies( IMPORTING dependencies = dependencies ).
 
     " Generated ICF service /sap/bc/webdynpro/<namespace or sap>/<application>
     lv_name = me->key-obj_name.
@@ -48,9 +47,8 @@ CLASS /atrm/cl_object_wdya IMPLEMENTATION.
       lv_app = lv_name.
     ENDIF.
     CONCATENATE '/sap/bc/webdynpro/' lv_ns '/' lv_app INTO lv_path.
-    append_icf_service(
-      EXPORTING path         = lv_path
-      CHANGING  dependencies = dependencies ).
+    append_icf_service( EXPORTING path         = lv_path
+                        CHANGING  dependencies = dependencies ).
 
     " Application configuration named by parameter WDCONFIGURATIONID
     lv_name = me->key-obj_name.
@@ -78,7 +76,8 @@ CLASS /atrm/cl_object_wdya IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WDCA' obj_name = lv_config
+                  EXPORTING object     = 'WDCA'
+                            obj_name   = lv_config
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -90,7 +89,8 @@ CLASS /atrm/cl_object_wdya IMPLEMENTATION.
       ENDTRY.
     ENDLOOP.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
 
@@ -130,12 +130,12 @@ CLASS /atrm/cl_object_wdya IMPLEMENTATION.
         lv_key(15) = lv_last_name.
         lv_key+15(25) = lv_last_par.
         CALL METHOD get_tadir_dependency
-          EXPORTING object = 'SICF' obj_name = lv_key
+          EXPORTING object     = 'SICF'
+                    obj_name   = lv_key
           RECEIVING dependency = ls_dependency.
         APPEND ls_dependency TO dependencies.
       CATCH cx_root.
         " optional ICF service may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

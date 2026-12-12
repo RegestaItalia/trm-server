@@ -1,4 +1,4 @@
-FUNCTION /ATRM/GET_CLIENT.
+FUNCTION /atrm/get_client.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  EXPORTING
@@ -10,8 +10,6 @@ FUNCTION /ATRM/GET_CLIENT.
   PERFORM check_auth.
 
   CALL METHOD /atrm/cl_utilities=>get_client
-    IMPORTING
-      client     = client
-      cccoractiv = cccoractiv.
-
+    IMPORTING client     = client
+              cccoractiv = cccoractiv.
 ENDFUNCTION.

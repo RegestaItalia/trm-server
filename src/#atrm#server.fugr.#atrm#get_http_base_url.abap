@@ -1,6 +1,6 @@
-"! @parameter service | <p class="shorttext synchronized" lang="en">ICF service path (e.g. /ztrmserver), appended to the URL</p>
+"! @parameter service  | <p class="shorttext synchronized" lang="en">ICF service path (e.g. /ztrmserver), appended to the URL</p>
 "! @parameter base_url | <p class="shorttext synchronized" lang="en">URL (protocol://host:port[/service])</p>
-FUNCTION /ATRM/GET_HTTP_BASE_URL.
+FUNCTION /atrm/get_http_base_url.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -18,5 +18,4 @@ FUNCTION /ATRM/GET_HTTP_BASE_URL.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

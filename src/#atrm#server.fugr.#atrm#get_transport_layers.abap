@@ -17,5 +17,4 @@ FUNCTION /atrm/get_transport_layers.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.
