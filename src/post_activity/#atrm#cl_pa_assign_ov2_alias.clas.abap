@@ -64,11 +64,11 @@ CLASS /atrm/cl_pa_assign_ov2_alias DEFINITION
   PROTECTED SECTION.
 
   PRIVATE SECTION.
-    CONSTANTS: gc_facade           TYPE seoclsname VALUE '/IWFND/CL_COF_FACADE', "#EC NOTEXT
+    CONSTANTS: gc_facade           TYPE seoclsname    VALUE '/IWFND/CL_COF_FACADE',    "#EC NOTEXT
                gc_assign_method    TYPE abap_methname VALUE 'ASSIGN_SYS_ALIAS_TO_SRV', "#EC NOTEXT
-               gc_alias_table      TYPE tabname VALUE '/IWFND/C_DFSYAL',  "#EC NOTEXT
-               gc_assignment_table TYPE tabname VALUE '/IWFND/C_MGDEAM',  "#EC NOTEXT
-               gc_registry_table   TYPE tabname VALUE '/IWFND/I_MED_SRH'. "#EC NOTEXT
+               gc_alias_table      TYPE tabname       VALUE '/IWFND/C_DFSYAL',         "#EC NOTEXT
+               gc_assignment_table TYPE tabname       VALUE '/IWFND/C_MGDEAM',         "#EC NOTEXT
+               gc_registry_table   TYPE tabname       VALUE '/IWFND/I_MED_SRH'.        "#EC NOTEXT
 
     "! Upper-case service, or an exception when it is empty or too long
     CLASS-METHODS check_service
@@ -290,9 +290,11 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
           lv_text    TYPE string.
 
     TRY.
-        SELECT srv_identifier FROM (gc_registry_table) INTO TABLE lt_service
-               UP TO 1 ROWS
-               WHERE srv_identifier = iv_service.
+        SELECT srv_identifier
+          FROM (gc_registry_table)
+          INTO TABLE lt_service
+          UP TO 1 ROWS
+          WHERE srv_identifier = iv_service.
       CATCH cx_sy_dynamic_osql_error INTO lx_error.
         lv_reason = error_text( lx_error ).
         CONCATENATE 'Cannot read the Gateway service registry:' lv_reason INTO lv_text SEPARATED BY space.
@@ -315,8 +317,10 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
 
     CLEAR rv_aliases.
     TRY.
-        SELECT system_alias FROM (gc_assignment_table) INTO TABLE lt_alias
-               WHERE service_id = iv_service.
+        SELECT system_alias
+          FROM (gc_assignment_table)
+          INTO TABLE lt_alias
+          WHERE service_id = iv_service.
       CATCH cx_sy_dynamic_osql_error INTO lx_error.
         lv_reason = error_text( lx_error ).
         CONCATENATE 'Cannot read the system alias assignments:' lv_reason INTO lv_text SEPARATED BY space.
@@ -350,11 +354,15 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
 
     TRY.
         IF lv_alias IS NOT INITIAL.
-          SELECT system_alias FROM (gc_alias_table) INTO TABLE lt_alias
-                 WHERE system_alias = lv_alias.
+          SELECT system_alias
+            FROM (gc_alias_table)
+            INTO TABLE lt_alias
+            WHERE system_alias = lv_alias.
         ELSE.
-          SELECT system_alias FROM (gc_alias_table) INTO TABLE lt_alias
-                 WHERE is_local_iwf = abap_true.
+          SELECT system_alias
+            FROM (gc_alias_table)
+            INTO TABLE lt_alias
+            WHERE is_local_iwf = abap_true.
         ENDIF.
       CATCH cx_sy_dynamic_osql_error INTO lx_error.
         lv_reason = error_text( lx_error ).
@@ -400,8 +408,9 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
   METHOD client_allows_changes.
     DATA lv_setting TYPE t000-cccoractiv.
 
-    SELECT SINGLE cccoractiv FROM t000 INTO lv_setting
-           WHERE mandt = sy-mandt.
+    SELECT SINGLE cccoractiv FROM t000
+      INTO lv_setting
+      WHERE mandt = sy-mandt.
     IF lv_setting = '2'.
       rv_allows = abap_false.
     ELSE.
@@ -480,11 +489,11 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
     APPEND ls_e071 TO lt_e071.
 
     " key MANDT (3) SERVICE_ID (40), then generic over role, host and alias
-    ls_e071k-pgmid      = 'R3TR'.
-    ls_e071k-object     = 'TABU'.
-    ls_e071k-objname    = gc_assignment_table.
-    ls_e071k-mastertype = 'TABU'.
-    ls_e071k-mastername = gc_assignment_table.
+    ls_e071k-pgmid        = 'R3TR'.
+    ls_e071k-object       = 'TABU'.
+    ls_e071k-objname      = gc_assignment_table.
+    ls_e071k-mastertype   = 'TABU'.
+    ls_e071k-mastername   = gc_assignment_table.
     ls_e071k-tabkey(3)    = sy-mandt.
     ls_e071k-tabkey+3(40) = iv_service.
     ls_e071k-tabkey+43(1) = '*'.

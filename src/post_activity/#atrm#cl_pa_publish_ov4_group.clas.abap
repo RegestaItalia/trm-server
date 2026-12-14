@@ -62,7 +62,7 @@ CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
 
     "! Upper-case group, or an exception when it is empty
     CLASS-METHODS check_group
-      IMPORTING !service_group TYPE string
+      IMPORTING !service_group  TYPE string
       RETURNING VALUE(rv_group) TYPE ty_group
       RAISING   /atrm/cx_exception.
 
@@ -288,11 +288,15 @@ CLASS /atrm/cl_pa_publish_ov4_group IMPLEMENTATION.
 
     TRY.
         IF lv_alias IS NOT INITIAL.
-          SELECT system_alias FROM (gc_alias_table) INTO TABLE lt_alias
-                 WHERE system_alias = lv_alias.
+          SELECT system_alias
+            FROM (gc_alias_table)
+            INTO TABLE lt_alias
+            WHERE system_alias = lv_alias.
         ELSE.
-          SELECT system_alias FROM (gc_alias_table) INTO TABLE lt_alias
-                 WHERE is_local_iwf = abap_true.
+          SELECT system_alias
+            FROM (gc_alias_table)
+            INTO TABLE lt_alias
+            WHERE is_local_iwf = abap_true.
         ENDIF.
       CATCH cx_sy_dynamic_osql_error INTO lx_error.
         lv_reason = error_text( lx_error ).
@@ -338,8 +342,9 @@ CLASS /atrm/cl_pa_publish_ov4_group IMPLEMENTATION.
   METHOD client_allows_changes.
     DATA lv_setting TYPE t000-cccoractiv.
 
-    SELECT SINGLE cccoractiv FROM t000 INTO lv_setting
-           WHERE mandt = sy-mandt.
+    SELECT SINGLE cccoractiv FROM t000
+      INTO lv_setting
+      WHERE mandt = sy-mandt.
     IF lv_setting = '2'.
       rv_allows = abap_false.
     ELSE.
@@ -398,14 +403,14 @@ CLASS /atrm/cl_pa_publish_ov4_group IMPLEMENTATION.
       APPEND ls_e071 TO lt_e071.
 
       CLEAR ls_e071k.
-      ls_e071k-pgmid      = 'R3TR'.
-      ls_e071k-object     = 'TABU'.
-      ls_e071k-objname    = lv_table.
-      ls_e071k-mastertype = 'TABU'.
-      ls_e071k-mastername = lv_table.
-      ls_e071k-tabkey(3)     = sy-mandt.
-      ls_e071k-tabkey+3(36)  = iv_group.
-      ls_e071k-tabkey+39(1)  = '*'.
+      ls_e071k-pgmid        = 'R3TR'.
+      ls_e071k-object       = 'TABU'.
+      ls_e071k-objname      = lv_table.
+      ls_e071k-mastertype   = 'TABU'.
+      ls_e071k-mastername   = lv_table.
+      ls_e071k-tabkey(3)    = sy-mandt.
+      ls_e071k-tabkey+3(36) = iv_group.
+      ls_e071k-tabkey+39(1) = '*'.
       APPEND ls_e071k TO lt_e071k.
     ENDLOOP.
 
