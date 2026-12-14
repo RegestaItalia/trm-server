@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>/ATRM/CL_PA_ASSIGN_OV2_ALIAS</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>TRM post activity: assign an OData V2 service to a system al</DESCRIPT>
+    <DESCRIPT>Assign OData V2 service to system alias</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

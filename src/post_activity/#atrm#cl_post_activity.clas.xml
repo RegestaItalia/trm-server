@@ -1105,44 +1105,6 @@
     </TLINE>
     <TLINE>
      <TDFORMAT>U1</TDFORMAT>
-     <TDLINE>Standard post activities</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDFORMAT>AS</TDFORMAT>
-     <TDLINE>trm-server ships these post activities. Use them instead of writing your</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDLINE>own, and read their source as reference implementations:</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDFORMAT>B1</TDFORMAT>
-     <TDLINE>/ATRM/CL_PA_ACTIVATE_SICF_NODE: activates a SICF node if it is not</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDLINE>active. Parameters URL (path starting with /sap/, without host) and</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDLINE>HOSTNAME (for example DEFAULT_HOST).</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDFORMAT>B1</TDFORMAT>
-     <TDLINE>/ATRM/CL_PA_FIORI_CACHE_CLEAN: cleans the UI2, UI5 and Gateway caches</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDLINE>and recalculates the UI5 application index. Optional parameter</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDLINE>UI5_REPOSITORY restricts the index calculation to one BSP application.</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDFORMAT>B1</TDFORMAT>
-     <TDLINE>/ATRM/CL_PA_SAP_ALL_REGEN: regenerates the SAP_ALL profile. No</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDLINE>parameters.</TDLINE>
-    </TLINE>
-    <TLINE>
-     <TDFORMAT>U1</TDFORMAT>
      <TDLINE>Further information</TDLINE>
     </TLINE>
     <TLINE>

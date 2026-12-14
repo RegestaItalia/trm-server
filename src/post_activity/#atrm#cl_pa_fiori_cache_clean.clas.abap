@@ -1,3 +1,29 @@
+"! <p>
+"! Post activity: cleans the Fiori caches and recalculates the UI5
+"! application index, so that users get the new version of the Fiori
+"! applications and OData services installed with the package.
+"! </p>
+"! <p>
+"! Parameters: UI5_REPOSITORY (optional) is the UI5 repository (BSP
+"! application) whose application index is recalculated; when empty, the
+"! whole index is recalculated, which can take long and returns a warning.
+"! </p>
+"! <p>
+"! PRE: none, EXECUTE always runs.
+"! </p>
+"! <p>
+"! EXECUTE: deletes the UI2 cache in all clients (the work of report
+"! /UI2/DELETE_CACHE_AFTER_IMP, which cannot be submitted because it opens a
+"! popup), then submits /UI2/INVALIDATE_CLIENT_CACHES,
+"! /UI5/APP_INDEX_CALCULATE, /UI5/DEL_ODATA_METADATA_CACHE,
+"! /IWFND/R_MED_CACHE_CLEANUP and /IWBEP/R_MGW_MED_CACHE_CLEANUP, and returns
+"! their messages.
+"! </p>
+"! <p>
+"! Notes: /UI2/CL_CACHE_HANDLER is called dynamically. On a system without
+"! the UI2, UI5 or Gateway components the activity fails at the first
+"! missing step.
+"! </p>
 CLASS /atrm/cl_pa_fiori_cache_clean DEFINITION
   PUBLIC
   FINAL
@@ -10,9 +36,10 @@ CLASS /atrm/cl_pa_fiori_cache_clean DEFINITION
 
     TYPES: ty_ui5_repository_ui TYPE c LENGTH 30.
 
-    "! @parameter ui5_repository     | (Optional) UI5 repository name to restrict calculation to
-    "! @parameter messages           | Message table returned from cleanup steps
-    "! @raising   /atrm/cx_exception | Raised if any report fails or invalid selections are detected
+    "! Cleans the caches and recalculates the UI5 application index.
+    "! @parameter ui5_repository     | UI5 repository to restrict the index calculation to (default: all)
+    "! @parameter messages           | Messages for the install log
+    "! @raising   /atrm/cx_exception | Raised when a cleanup step cannot run
     CLASS-METHODS execute
       IMPORTING !ui5_repository TYPE ty_ui5_repository_ui OPTIONAL
       EXPORTING !messages       TYPE /atrm/symsg_tab

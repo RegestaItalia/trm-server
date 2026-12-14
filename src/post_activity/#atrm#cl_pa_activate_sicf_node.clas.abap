@@ -1,5 +1,24 @@
-"! Activate a SICF node if not active already.
-"!
+"! <p>
+"! Post activity: activates a SICF service node, so that the service it
+"! publishes (UI5 application, OData service, HTTP handler) can be called.
+"! SICF nodes delivered in a package can arrive inactive after the import.
+"! </p>
+"! <p>
+"! Parameters: URL (mandatory) is the path of the node below its host,
+"! starting with /sap/, for example /sap/bc/ui5_ui5/sap/zmy_app; it must not
+"! include the host. HOSTNAME (mandatory) is the virtual host of the node,
+"! usually DEFAULT_HOST.
+"! </p>
+"! <p>
+"! PRE: asks for execution only when the node is not active.
+"! </p>
+"! <p>
+"! EXECUTE: activates the node with CL_ICF_TREE=&gt;ACTIVATE_NODE.
+"! </p>
+"! <p>
+"! Notes: CL_ICF_TREE is called dynamically. The activation is not recorded
+"! in a transport: it applies only to the system of the install.
+"! </p>
 CLASS /atrm/cl_pa_activate_sicf_node DEFINITION
   PUBLIC
   FINAL
@@ -11,11 +30,12 @@ CLASS /atrm/cl_pa_activate_sicf_node DEFINITION
     TYPES: ty_icfname   TYPE c LENGTH 15,
            ty_icfurlbuf TYPE c LENGTH 116.
 
-    "! @parameter url                | Url
-    "! @parameter hostname           | Hostname
-    "! @parameter execute            | If post activity should be executed (X = true)
-    "! @parameter messages           | Message table capturing success or error feedback
-    "! @raising   /atrm/cx_exception | Raised if check fails
+    "! Asks for execution when the node is not active.
+    "! @parameter url                | SICF path below the host, starting with /sap/
+    "! @parameter hostname           | Virtual host of the node, e.g. DEFAULT_HOST
+    "! @parameter messages           | Messages for the install log
+    "! @parameter execute            | X when EXECUTE must run
+    "! @raising   /atrm/cx_exception | Raised when the node cannot be checked
     CLASS-METHODS pre
       IMPORTING !url      TYPE string
                 !hostname TYPE ty_icfname
@@ -23,10 +43,11 @@ CLASS /atrm/cl_pa_activate_sicf_node DEFINITION
                 !execute  TYPE flag
       RAISING   /atrm/cx_exception.
 
-    "! @parameter url                | Url
-    "! @parameter hostname           | Hostname
-    "! @parameter messages           | Message table capturing success or error feedback
-    "! @raising   /atrm/cx_exception | Raised if activation fails
+    "! Activates the node.
+    "! @parameter url                | SICF path below the host, starting with /sap/
+    "! @parameter hostname           | Virtual host of the node, e.g. DEFAULT_HOST
+    "! @parameter messages           | Messages for the install log
+    "! @raising   /atrm/cx_exception | Raised when the activation fails
     CLASS-METHODS execute
       IMPORTING !url      TYPE string
                 !hostname TYPE ty_icfname

@@ -1,16 +1,33 @@
 "! <p>
-"! SERVICE_GROUP (mandatory) is the service group, usually the name of the
-"! service binding. SYSTEM_ALIAS (optional) is the Gateway system alias; when
-"! empty, the only alias of the client flagged Local SAP GW is used.
-"! TRANSPORT (optional, &LANDSCAPE_TRANSPORT&) is the request that records the
-"! publication for the next systems of the landscape.
+"! Post activity: publishes an OData V4 service group on a Gateway system
+"! alias, as /IWFND/V4_ADMIN does, so that the services of the group can be
+"! called.
 "! </p>
 "! <p>
-"! The publication goes through /IWFND/CL_V4_COF_FACADE with no request of its
-"! own: the facade only accepts a customizing request, so the published table
-"! entries are added to TRANSPORT here, as generic keys of the group.
-"! Every Gateway object is addressed dynamically: on a release without the
-"! facade the class reports the manual steps in /IWFND/V4_ADMIN.
+"! Parameters: SERVICE_GROUP (mandatory) is the service group, usually the
+"! name of the service binding. SYSTEM_ALIAS (optional) is the Gateway system
+"! alias; when empty, the only alias of the client flagged Local SAP GW is
+"! used. TRANSPORT (optional, &LANDSCAPE_TRANSPORT&) is the request that
+"! records the publication for the next systems of the landscape.
+"! </p>
+"! <p>
+"! PRE: asks for execution when the group is not published, or when it is
+"! published and TRANSPORT must record it. Raises with the manual steps when
+"! the publication cannot be done here (no API on this release, client
+"! closed for customizing changes).
+"! </p>
+"! <p>
+"! EXECUTE: publishes the group with /IWFND/CL_V4_COF_FACADE=&gt;PUBLISH_GROUP,
+"! with no request of its own (the facade accepts only a customizing
+"! request), then adds the published entries to TRANSPORT as generic keys of
+"! the group in /IWFND/C_V4_MSGR, /IWFND/C_V4_MSGT and /IWFND/C_V4_RSAG.
+"! </p>
+"! <p>
+"! Notes: the service group is a workbench object and travels with the
+"! package: this activity creates no repository object, it only writes the
+"! client-dependent publication. Every Gateway object is addressed
+"! dynamically: on a release without the facade the activity fails with the
+"! manual steps.
 "! </p>
 CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
   PUBLIC
@@ -25,12 +42,12 @@ CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
     TYPES: ty_group TYPE c LENGTH 36,
            ty_alias TYPE c LENGTH 16.
 
-    "! Checks the group and asks for execution when the group is not
-    "! published, or when it is published and TRANSPORT must record it.
+    "! Asks for execution when the group is not published, or when it is
+    "! published and TRANSPORT must record it.
     "! @parameter service_group      | OData V4 service group
     "! @parameter system_alias       | Gateway system alias (default: the local one)
     "! @parameter transport          | Request that records the publication
-    "! @parameter messages           | Messages
+    "! @parameter messages           | Messages for the install log
     "! @parameter execute            | X when EXECUTE must run
     "! @raising   /atrm/cx_exception | Raised when the group needs manual publication
     CLASS-METHODS pre
@@ -45,7 +62,7 @@ CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
     "! @parameter service_group      | OData V4 service group
     "! @parameter system_alias       | Gateway system alias (default: the local one)
     "! @parameter transport          | Request that records the publication
-    "! @parameter messages           | Messages
+    "! @parameter messages           | Messages for the install log
     "! @raising   /atrm/cx_exception | Raised when publication or recording fails
     CLASS-METHODS execute
       IMPORTING !service_group TYPE string

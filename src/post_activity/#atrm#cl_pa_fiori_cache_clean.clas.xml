@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>/ATRM/CL_PA_FIORI_CACHE_CLEAN</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Fiori cache cleanup</DESCRIPT>
+    <DESCRIPT>Clean Fiori caches and recalculate UI5 app index</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

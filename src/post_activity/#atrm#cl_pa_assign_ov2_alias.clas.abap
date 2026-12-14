@@ -1,23 +1,33 @@
 "! <p>
-"! The service registration (IWSG, IWOM) is a workbench object and travels
-"! with the package: this class creates no repository object. It only writes
-"! the client-dependent assignment, the row of /IWFND/C_MGDEAM that
-"! /IWFND/MAINT_SERVICE writes with "Add System Alias".
+"! Post activity: assigns a registered OData V2 service to a Gateway system
+"! alias, as "Add System Alias" in /IWFND/MAINT_SERVICE does, so that the
+"! service can be called.
 "! </p>
 "! <p>
-"! Parameters, declared in the package manifest at publish time:
-"! SERVICE_ID (mandatory) is the technical service name with its version, as
-"! /IWFND/MAINT_SERVICE shows it, for example ZMY_SERVICE_0001. SYSTEM_ALIAS
-"! (optional) is the Gateway system alias; when empty, the only alias of the
-"! client flagged Local SAP GW is used. TRANSPORT (optional,
+"! Parameters: SERVICE_ID (mandatory) is the technical service name with its
+"! version, as /IWFND/MAINT_SERVICE shows it, for example ZMY_SERVICE_0001.
+"! SYSTEM_ALIAS (optional) is the Gateway system alias; when empty, the only
+"! alias of the client flagged Local SAP GW is used. TRANSPORT (optional,
 "! &LANDSCAPE_TRANSPORT&) is the request that records the assignment for the
 "! next systems of the landscape.
 "! </p>
 "! <p>
-"! The assignment goes through /IWFND/CL_COF_FACADE=>ASSIGN_SYS_ALIAS_TO_SRV
-"! with no request, then its key is added to TRANSPORT as a generic key of the
-"! service. Every Gateway object is addressed dynamically: on a release
-"! without the facade the class reports the manual steps.
+"! PRE: asks for execution when the service has no system alias, or when it
+"! has one and TRANSPORT must record it. Raises with the manual steps when the
+"! assignment cannot be done here (no API on this release, service not
+"! registered, client closed for customizing changes).
+"! </p>
+"! <p>
+"! EXECUTE: writes the assignment with
+"! /IWFND/CL_COF_FACADE=&gt;ASSIGN_SYS_ALIAS_TO_SRV, with no request, then adds
+"! its key to TRANSPORT as a generic key of /IWFND/C_MGDEAM.
+"! </p>
+"! <p>
+"! Notes: the service registration (IWSG, IWOM) is a workbench object and
+"! travels with the package: this activity creates no repository object, it
+"! only writes the client-dependent row of /IWFND/C_MGDEAM. Every Gateway
+"! object is addressed dynamically: on a release without the facade the
+"! activity fails with the manual steps.
 "! </p>
 CLASS /atrm/cl_pa_assign_ov2_alias DEFINITION
   PUBLIC
@@ -32,12 +42,12 @@ CLASS /atrm/cl_pa_assign_ov2_alias DEFINITION
     TYPES: ty_service TYPE c LENGTH 40,
            ty_alias   TYPE c LENGTH 16.
 
-    "! Checks the service and asks for execution when it has no system alias,
-    "! or when it has one and TRANSPORT must record it.
+    "! Asks for execution when the service has no system alias, or when it
+    "! has one and TRANSPORT must record it.
     "! @parameter service_id         | Technical service name with version
     "! @parameter system_alias       | Gateway system alias (default: the local one)
     "! @parameter transport          | Request that records the assignment
-    "! @parameter messages           | Messages
+    "! @parameter messages           | Messages for the install log
     "! @parameter execute            | X when EXECUTE must run
     "! @raising   /atrm/cx_exception | Raised when the assignment needs a manual step
     CLASS-METHODS pre
@@ -52,7 +62,7 @@ CLASS /atrm/cl_pa_assign_ov2_alias DEFINITION
     "! @parameter service_id         | Technical service name with version
     "! @parameter system_alias       | Gateway system alias (default: the local one)
     "! @parameter transport          | Request that records the assignment
-    "! @parameter messages           | Messages
+    "! @parameter messages           | Messages for the install log
     "! @raising   /atrm/cx_exception | Raised when assignment or recording fails
     CLASS-METHODS execute
       IMPORTING !service_id   TYPE string

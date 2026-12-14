@@ -161,6 +161,56 @@ reliably catch all of these SAP_BASIS 700 differences:
 - `CONCATENATE ... IN BYTE MODE` needs byte-like operands: use `x` variables
   (`DATA byte_80 TYPE x LENGTH 1 VALUE '80'.`), not character literals.
 
+# Writing a post activity
+
+Scope: `src/post_activity/`, the `/ATRM/CL_PA_*` family. Read this before adding or
+changing a post activity class.
+
+The runtime contract (constant `TRM_PA`, static `PRE`/`EXECUTE`, elementary IMPORTING
+parameters, `MESSAGES TYPE /atrm/symsg_tab`, `&LANDSCAPE_TRANSPORT&`, no dialogs, safe to
+repeat, raise `/ATRM/CX_EXCEPTION` on failure) is documented in the class documentation of
+`/ATRM/CL_POST_ACTIVITY` (`#atrm#cl_post_activity.clas.xml`). Follow it. That
+documentation is generic: **never list or describe the shipped post activities in it.**
+
+Every `/ATRM/CL_PA_*` class must also follow the same presentation template, so that all
+post activities look alike in the CLI and in the value help:
+
+1. **Class description** (`DESCRIPT`, max 60 characters): a short imperative phrase that
+   says what the activity does, e.g. `Activate SICF node`, `Publish OData V4 service
+   group`, `Regenerate SAP_ALL profile`. TRM logs it in the CLI while the activity runs, so
+   it must be readable at a glance. No "TRM post activity:" prefix, no trailing period, and
+   never truncated.
+2. **ABAP Doc class header**, right before `CLASS ... DEFINITION`, with these five
+   paragraphs in this order, each one a `"! <p>` ... `"! </p>` block:
+   - `Post activity:` what it does and why it is needed after an install.
+   - `Parameters:` every manifest parameter in upper case, `(mandatory)` or `(optional)`,
+     its meaning, its default when empty, and `&LANDSCAPE_TRANSPORT&` where it applies.
+     `Parameters: none.` when there are none.
+   - `PRE:` when it asks for execution, and when it raises with manual steps.
+     `PRE: none, EXECUTE always runs.` when there is no `PRE`.
+   - `EXECUTE:` how the work is done: API or reports called, what is recorded in the
+     transport.
+   - `Notes:` what is called dynamically, which client/system the change reaches, what
+     happens on a release without the API.
+
+   Escape `>` as `&gt;` in ABAP Doc (`CL_ICF_TREE=&gt;ACTIVATE_NODE`).
+3. **Method ABAP Doc** for `PRE` and `EXECUTE`: a one-line summary first, then
+   `@parameter` for **every** parameter and `@raising` for the exception. Use the same
+   wording for the shared parameters:
+
+   ```abap
+   "! @parameter messages           | Messages for the install log
+   "! @parameter execute            | X when EXECUTE must run
+   "! @raising   /atrm/cx_exception | Raised when <what fails>
+   ```
+
+   Manifest parameters get a short, concrete description (TRM clients show it in the value
+   help), with an example or the default where it helps.
+
+Reference: `/atrm/cl_pa_activate_sicf_node` (with `PRE`) and `/atrm/cl_pa_sap_all_regen`
+(no parameters, no `PRE`). Like every other ABAP change, a post activity must import on
+SAP_BASIS 700 SP12 and pass `npm run lint`.
+
 # Writing an object dependency handler
 
 Scope: `src/objs/`, the `/ATRM/CL_OBJECT_*` family. Read this before adding or changing

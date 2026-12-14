@@ -1,3 +1,20 @@
+"! <p>
+"! Post activity: regenerates the SAP_ALL profile, so that it contains the
+"! authorization objects installed with the package.
+"! </p>
+"! <p>
+"! Parameters: none.
+"! </p>
+"! <p>
+"! PRE: none, EXECUTE always runs.
+"! </p>
+"! <p>
+"! EXECUTE: submits report AGR_REGENERATE_SAP_ALL and returns its messages.
+"! </p>
+"! <p>
+"! Notes: the profile is regenerated in the client of the TRM connection
+"! only.
+"! </p>
 CLASS /atrm/cl_pa_sap_all_regen DEFINITION
   PUBLIC
   FINAL
@@ -6,7 +23,9 @@ CLASS /atrm/cl_pa_sap_all_regen DEFINITION
   PUBLIC SECTION.
     CONSTANTS trm_pa TYPE flag VALUE 'X'. "#EC NOTEXT
 
-    "! @raising /atrm/cx_exception | Raised if activation fails
+    "! Regenerates the SAP_ALL profile.
+    "! @parameter messages           | Messages for the install log
+    "! @raising   /atrm/cx_exception | Raised when the report cannot run
     CLASS-METHODS execute
       EXPORTING !messages TYPE /atrm/symsg_tab
       RAISING   /atrm/cx_exception.
