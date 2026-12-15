@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_iwsg DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_iwsg IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name  TYPE sobj_name,
@@ -23,22 +23,17 @@ CLASS /atrm/cl_object_iwsg IMPLEMENTATION.
     CONCATENATE 'SRV_IDENTIFIER = ''' lv_name '''' INTO lv_where.
 
     CALL METHOD append_table_dependencies
-      EXPORTING
-        table_name   = '/IWFND/I_MED_SRG'
-        where_clause = lv_where
-        object_field = 'MODEL_IDENTIFIER'
-        object_type  = 'IWOM'
-      CHANGING
-        dependencies = dependencies.
+      EXPORTING table_name   = '/IWFND/I_MED_SRG'
+                where_clause = lv_where
+                object_field = 'MODEL_IDENTIFIER'
+                object_type  = 'IWOM'
+      CHANGING  dependencies = dependencies.
 
     CALL METHOD append_table_dependencies
-      EXPORTING
-        table_name   = '/IWFND/I_MED_SRG'
-        where_clause = lv_where
-        object_field = 'EXT_SERVICE_ID'
-        object_type  = 'IWSV'
-      CHANGING
-        dependencies = dependencies.
+      EXPORTING table_name   = '/IWFND/I_MED_SRG'
+                where_clause = lv_where
+                object_field = 'EXT_SERVICE_ID'
+                object_type  = 'IWSV'
+      CHANGING  dependencies = dependencies.
   ENDMETHOD.
-
 ENDCLASS.

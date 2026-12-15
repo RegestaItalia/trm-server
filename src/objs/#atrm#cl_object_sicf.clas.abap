@@ -1,11 +1,13 @@
 CLASS /atrm/cl_object_sicf DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     TYPES: ty_icf_name TYPE c LENGTH 15,
            ty_icfguid  TYPE c LENGTH 25.
@@ -19,87 +21,65 @@ CLASS /atrm/cl_object_sicf DEFINITION
       tyt_string  TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 
     CLASS-METHODS get_service_by_guid
-      IMPORTING
-        iv_node_guid     TYPE ty_icfguid
-      RETURNING
-        VALUE(rs_service) TYPE ty_service.
+      IMPORTING iv_node_guid      TYPE ty_icfguid
+      RETURNING VALUE(rs_service) TYPE ty_service.
 
     METHODS add_tadir_dependency
-      IMPORTING
-        iv_object       TYPE any
-        iv_obj_name     TYPE any
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t.
+      IMPORTING iv_object       TYPE any
+                iv_obj_name     TYPE any
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t.
 
     METHODS add_component_dependency
-      IMPORTING
-        is_structure    TYPE any
-        iv_component    TYPE string
-        iv_object       TYPE any
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t.
+      IMPORTING is_structure    TYPE any
+                iv_component    TYPE string
+                iv_object       TYPE any
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t.
 
     METHODS add_url_dependencies
-      IMPORTING
-        iv_url          TYPE string
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t
-        ct_visited      TYPE tyt_service.
+      IMPORTING iv_url          TYPE string
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t
+                ct_visited      TYPE tyt_service.
 
     METHODS add_guid_dependency
-      IMPORTING
-        is_structure     TYPE any
-        iv_component     TYPE string
-      CHANGING
-        ct_dependencies  TYPE /atrm/object_dependency_t
-        ct_visited       TYPE tyt_service.
+      IMPORTING is_structure    TYPE any
+                iv_component    TYPE string
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t
+                ct_visited      TYPE tyt_service.
 
     METHODS add_url_component_dependencies
-      IMPORTING
-        is_structure    TYPE any
-        iv_url_component TYPE string
-        iv_kind_component TYPE string OPTIONAL
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t
-        ct_visited      TYPE tyt_service.
+      IMPORTING is_structure      TYPE any
+                iv_url_component  TYPE string
+                iv_kind_component TYPE string OPTIONAL
+      CHANGING  ct_dependencies   TYPE /atrm/object_dependency_t
+                ct_visited        TYPE tyt_service.
 
     METHODS collect_service_dependencies
-      IMPORTING
-        is_service      TYPE ty_service
-        iv_add_service  TYPE flag
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t
-        ct_visited      TYPE tyt_service.
+      IMPORTING is_service      TYPE ty_service
+                iv_add_service  TYPE flag
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t
+                ct_visited      TYPE tyt_service.
 
     METHODS single_dependencies
-      IMPORTING
-        ir_serv_info    TYPE REF TO data
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t
-        ct_visited      TYPE tyt_service.
+      IMPORTING ir_serv_info    TYPE REF TO data
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t
+                ct_visited      TYPE tyt_service.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_sicf IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA: ls_service TYPE ty_service,
           lt_visited TYPE tyt_service.
 
     TRY.
         CLEAR ls_service.
-        ls_service-icf_name = me->key-obj_name(15).
+        ls_service-icf_name   = me->key-obj_name(15).
         ls_service-icfparguid = me->key-obj_name+15(25).
 
-        collect_service_dependencies(
-          EXPORTING
-            is_service      = ls_service
-            iv_add_service  = ' '
-          CHANGING
-            ct_dependencies = dependencies
-            ct_visited      = lt_visited
-        ).
+        collect_service_dependencies( EXPORTING is_service      = ls_service
+                                                iv_add_service  = ' '
+                                      CHANGING  ct_dependencies = dependencies
+                                                ct_visited      = lt_visited ).
       CATCH cx_root.
         " ICF is optional. Missing ICF repository objects must not prevent
         " this class from being used on systems without the framework.
@@ -127,17 +107,13 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
 
     CLEAR ls_dependency.
     TRY.
-        get_tadir_dependency(
-          EXPORTING
-            object     = iv_object
-            obj_name   = iv_obj_name
-          RECEIVING
-            dependency = ls_dependency
-        ).
+        get_tadir_dependency( EXPORTING object     = iv_object
+                                        obj_name   = iv_obj_name
+                              RECEIVING dependency = ls_dependency ).
         READ TABLE ct_dependencies
-          WITH KEY tabname = 'TADIR'
-                   tabkey  = ls_dependency-tabkey
-          TRANSPORTING NO FIELDS.
+             WITH KEY tabname = 'TADIR'
+                      tabkey  = ls_dependency-tabkey
+             TRANSPORTING NO FIELDS.
         IF sy-subrc <> 0.
           APPEND ls_dependency TO ct_dependencies.
         ENDIF.
@@ -153,13 +129,9 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
     CHECK sy-subrc EQ 0.
     CHECK <lv_value> IS NOT INITIAL.
 
-    add_tadir_dependency(
-      EXPORTING
-        iv_object       = iv_object
-        iv_obj_name     = <lv_value>
-      CHANGING
-        ct_dependencies = ct_dependencies
-    ).
+    add_tadir_dependency( EXPORTING iv_object       = iv_object
+                                    iv_obj_name     = <lv_value>
+                          CHANGING  ct_dependencies = ct_dependencies ).
   ENDMETHOD.
 
   METHOD add_url_component_dependencies.
@@ -181,13 +153,9 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
     ENDIF.
 
     lv_url = <lv_url>.
-    add_url_dependencies(
-      EXPORTING
-        iv_url          = lv_url
-      CHANGING
-        ct_dependencies = ct_dependencies
-        ct_visited      = ct_visited
-    ).
+    add_url_dependencies( EXPORTING iv_url          = lv_url
+                          CHANGING  ct_dependencies = ct_dependencies
+                                    ct_visited      = ct_visited ).
   ENDMETHOD.
 
   METHOD add_guid_dependency.
@@ -203,58 +171,50 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
 
     lv_node_guid = <lv_node_guid>.
     CALL METHOD get_service_by_guid
-      EXPORTING
-        iv_node_guid = lv_node_guid
-      RECEIVING
-        rs_service   = ls_service.
+      EXPORTING iv_node_guid = lv_node_guid
+      RECEIVING rs_service   = ls_service.
     CHECK ls_service-icf_name IS NOT INITIAL.
 
     CLEAR lv_obj_name.
     lv_obj_name+0(15)  = ls_service-icf_name.
     lv_obj_name+15(25) = ls_service-icfparguid.
     CALL METHOD add_tadir_dependency
-      EXPORTING
-        iv_object       = 'SICF'
-        iv_obj_name     = lv_obj_name
-      CHANGING
-        ct_dependencies = ct_dependencies.
+      EXPORTING iv_object       = 'SICF'
+                iv_obj_name     = lv_obj_name
+      CHANGING  ct_dependencies = ct_dependencies.
   ENDMETHOD.
 
   METHOD add_url_dependencies.
-    DATA: lv_class_name TYPE string,
+    DATA: lv_class_name  TYPE string,
           lv_method_name TYPE string,
-          lv_node_guid  TYPE ty_icfguid,
-          lv_icf_name   TYPE ty_icf_name,
-          lv_obj_name   TYPE c LENGTH 40,
-          ls_service    TYPE ty_service.
+          lv_node_guid   TYPE ty_icfguid,
+          lv_icf_name    TYPE ty_icf_name,
+          lv_obj_name    TYPE c LENGTH 40,
+          ls_service     TYPE ty_service.
 
     CHECK iv_url IS NOT INITIAL.
 
     lv_class_name = 'CL_ICF_TREE'.
     lv_method_name = 'IF_ICF_TREE~SERVICE_FROM_URL'.
-    CLEAR: lv_node_guid, lv_icf_name.
+    CLEAR: lv_node_guid,
+           lv_icf_name.
     CALL METHOD (lv_class_name)=>(lv_method_name)
-      EXPORTING
-        url                   = iv_url
-        hostnumber            = 0
-        authority_check       = ' '
-      IMPORTING
-        icfnodguid            = lv_node_guid
-        icf_name              = lv_icf_name
-      EXCEPTIONS
-        wrong_application     = 1
-        no_application        = 2
-        not_allow_application = 3
-        wrong_url             = 4
-        no_authority          = 5
-        OTHERS                = 6.
+      EXPORTING  url                   = iv_url
+                 hostnumber            = 0
+                 authority_check       = ' '
+      IMPORTING  icfnodguid            = lv_node_guid
+                 icf_name              = lv_icf_name
+      EXCEPTIONS wrong_application     = 1
+                 no_application        = 2
+                 not_allow_application = 3
+                 wrong_url             = 4
+                 no_authority          = 5
+                 OTHERS                = 6.
     CHECK sy-subrc EQ 0.
 
     CALL METHOD get_service_by_guid
-      EXPORTING
-        iv_node_guid = lv_node_guid
-      RECEIVING
-        rs_service   = ls_service.
+      EXPORTING iv_node_guid = lv_node_guid
+      RECEIVING rs_service   = ls_service.
     CHECK ls_service-icf_name IS NOT INITIAL.
     CHECK ls_service-icf_name EQ lv_icf_name.
 
@@ -262,11 +222,9 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
     lv_obj_name+0(15)  = ls_service-icf_name.
     lv_obj_name+15(25) = ls_service-icfparguid.
     CALL METHOD add_tadir_dependency
-      EXPORTING
-        iv_object       = 'SICF'
-        iv_obj_name     = lv_obj_name
-      CHANGING
-        ct_dependencies = ct_dependencies.
+      EXPORTING iv_object       = 'SICF'
+                iv_obj_name     = lv_obj_name
+      CHANGING  ct_dependencies = ct_dependencies.
   ENDMETHOD.
 
   METHOD collect_service_dependencies.
@@ -281,9 +239,9 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
     CHECK is_service-icf_name IS NOT INITIAL.
 
     READ TABLE ct_visited
-      WITH KEY icf_name   = is_service-icf_name
-               icfparguid = is_service-icfparguid
-      TRANSPORTING NO FIELDS.
+         WITH KEY icf_name   = is_service-icf_name
+                  icfparguid = is_service-icfparguid
+         TRANSPORTING NO FIELDS.
     CHECK sy-subrc <> 0.
     APPEND is_service TO ct_visited.
 
@@ -292,11 +250,9 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
       lv_obj_name+0(15)  = is_service-icf_name.
       lv_obj_name+15(25) = is_service-icfparguid.
       CALL METHOD add_tadir_dependency
-        EXPORTING
-          iv_object       = 'SICF'
-          iv_obj_name     = lv_obj_name
-        CHANGING
-          ct_dependencies = ct_dependencies.
+        EXPORTING iv_object       = 'SICF'
+                  iv_obj_name     = lv_obj_name
+        CHANGING  ct_dependencies = ct_dependencies.
     ENDIF.
 
     lv_serv_info_type = 'ICFSERVTBL'.
@@ -306,42 +262,33 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
       lv_class_name = 'CL_ICF_TREE'.
       lv_method_name = 'IF_ICF_TREE~GET_INFO_FROM_SERV'.
       CALL METHOD (lv_class_name)=>(lv_method_name)
-        EXPORTING
-          icf_name          = is_service-icf_name
-          icfparguid        = is_service-icfparguid
-        IMPORTING
-          serv_info         = <lt_serv_info>
-        EXCEPTIONS
-          wrong_name        = 1
-          wrong_parguid     = 2
-          incorrect_service = 3
-          no_authority      = 4
-          OTHERS            = 5.
+        EXPORTING  icf_name          = is_service-icf_name
+                   icfparguid        = is_service-icfparguid
+        IMPORTING  serv_info         = <lt_serv_info>
+        EXCEPTIONS wrong_name        = 1
+                   wrong_parguid     = 2
+                   incorrect_service = 3
+                   no_authority      = 4
+                   OTHERS            = 5.
       IF sy-subrc EQ 0.
         CALL METHOD single_dependencies
-          EXPORTING
-            ir_serv_info    = lr_serv_info
-          CHANGING
-            ct_dependencies = ct_dependencies
-            ct_visited      = ct_visited.
+          EXPORTING ir_serv_info    = lr_serv_info
+          CHANGING  ct_dependencies = ct_dependencies
+                    ct_visited      = ct_visited.
       ENDIF.
     ENDIF.
 
     CALL METHOD get_service_by_guid
-      EXPORTING
-        iv_node_guid = is_service-icfparguid
-      RECEIVING
-        rs_service   = ls_parent.
+      EXPORTING iv_node_guid = is_service-icfparguid
+      RECEIVING rs_service   = ls_parent.
     IF ls_parent-icf_name IS NOT INITIAL.
       CLEAR lv_obj_name.
       lv_obj_name+0(15)  = ls_parent-icf_name.
       lv_obj_name+15(25) = ls_parent-icfparguid.
       CALL METHOD add_tadir_dependency
-        EXPORTING
-          iv_object       = 'SICF'
-          iv_obj_name     = lv_obj_name
-        CHANGING
-          ct_dependencies = ct_dependencies.
+        EXPORTING iv_object       = 'SICF'
+                  iv_obj_name     = lv_obj_name
+        CHANGING  ct_dependencies = ct_dependencies.
     ENDIF.
   ENDMETHOD.
 
@@ -372,79 +319,47 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
       UNASSIGN <ls_service>.
       ASSIGN COMPONENT 'SERVICE' OF STRUCTURE <ls_info> TO <ls_service>.
       IF sy-subrc EQ 0.
-        add_component_dependency(
-          EXPORTING
-            is_structure    = <ls_service>
-            iv_component    = 'ICF_TCODE'
-            iv_object       = 'TRAN'
-          CHANGING
-            ct_dependencies = ct_dependencies
-        ).
+        add_component_dependency( EXPORTING is_structure    = <ls_service>
+                                            iv_component    = 'ICF_TCODE'
+                                            iv_object       = 'TRAN'
+                                  CHANGING  ct_dependencies = ct_dependencies ).
 
         LOOP AT lt_otr_components INTO lv_component.
-          add_component_dependency(
-            EXPORTING
-              is_structure    = <ls_service>
-              iv_component    = lv_component
-              iv_object       = 'SOTR'
-            CHANGING
-              ct_dependencies = ct_dependencies
-          ).
+          add_component_dependency( EXPORTING is_structure    = <ls_service>
+                                              iv_component    = lv_component
+                                              iv_object       = 'SOTR'
+                                    CHANGING  ct_dependencies = ct_dependencies ).
         ENDLOOP.
 
-        add_guid_dependency(
-          EXPORTING
-            is_structure     = <ls_service>
-            iv_component     = 'ICFALIGUID'
-          CHANGING
-            ct_dependencies  = ct_dependencies
-            ct_visited       = ct_visited
-        ).
+        add_guid_dependency( EXPORTING is_structure    = <ls_service>
+                                       iv_component    = 'ICFALIGUID'
+                             CHANGING  ct_dependencies = ct_dependencies
+                                       ct_visited      = ct_visited ).
 
-        add_url_component_dependencies(
-          EXPORTING
-            is_structure     = <ls_service>
-            iv_url_component = 'ICF_REDIR'
-          CHANGING
-            ct_dependencies  = ct_dependencies
-            ct_visited       = ct_visited
-        ).
-        add_url_component_dependencies(
-          EXPORTING
-            is_structure      = <ls_service>
-            iv_url_component  = 'URL500'
-            iv_kind_component = 'KIND500'
-          CHANGING
-            ct_dependencies   = ct_dependencies
-            ct_visited        = ct_visited
-        ).
-        add_url_component_dependencies(
-          EXPORTING
-            is_structure      = <ls_service>
-            iv_url_component  = 'URL401'
-            iv_kind_component = 'KIND401'
-          CHANGING
-            ct_dependencies   = ct_dependencies
-            ct_visited        = ct_visited
-        ).
-        add_url_component_dependencies(
-          EXPORTING
-            is_structure      = <ls_service>
-            iv_url_component  = 'URLLPAG'
-            iv_kind_component = 'KINDLPAG'
-          CHANGING
-            ct_dependencies   = ct_dependencies
-            ct_visited        = ct_visited
-        ).
-        add_url_component_dependencies(
-          EXPORTING
-            is_structure      = <ls_service>
-            iv_url_component  = 'URLNFPAG'
-            iv_kind_component = 'KINDNFPAG'
-          CHANGING
-            ct_dependencies   = ct_dependencies
-            ct_visited        = ct_visited
-        ).
+        add_url_component_dependencies( EXPORTING is_structure     = <ls_service>
+                                                  iv_url_component = 'ICF_REDIR'
+                                        CHANGING  ct_dependencies  = ct_dependencies
+                                                  ct_visited       = ct_visited ).
+        add_url_component_dependencies( EXPORTING is_structure      = <ls_service>
+                                                  iv_url_component  = 'URL500'
+                                                  iv_kind_component = 'KIND500'
+                                        CHANGING  ct_dependencies   = ct_dependencies
+                                                  ct_visited        = ct_visited ).
+        add_url_component_dependencies( EXPORTING is_structure      = <ls_service>
+                                                  iv_url_component  = 'URL401'
+                                                  iv_kind_component = 'KIND401'
+                                        CHANGING  ct_dependencies   = ct_dependencies
+                                                  ct_visited        = ct_visited ).
+        add_url_component_dependencies( EXPORTING is_structure      = <ls_service>
+                                                  iv_url_component  = 'URLLPAG'
+                                                  iv_kind_component = 'KINDLPAG'
+                                        CHANGING  ct_dependencies   = ct_dependencies
+                                                  ct_visited        = ct_visited ).
+        add_url_component_dependencies( EXPORTING is_structure      = <ls_service>
+                                                  iv_url_component  = 'URLNFPAG'
+                                                  iv_kind_component = 'KINDNFPAG'
+                                        CHANGING  ct_dependencies   = ct_dependencies
+                                                  ct_visited        = ct_visited ).
       ENDIF.
 
       UNASSIGN <lt_handlers>.
@@ -454,18 +369,13 @@ CLASS /atrm/cl_object_sicf IMPLEMENTATION.
           UNASSIGN <lv_handler>.
           ASSIGN COMPONENT 'ICFHANDLER' OF STRUCTURE <ls_handler> TO <lv_handler>.
           IF sy-subrc EQ 0 AND <lv_handler> IS NOT INITIAL.
-            add_tadir_dependency(
-              EXPORTING
-                iv_object       = 'CLAS'
-                iv_obj_name     = <lv_handler>
-              CHANGING
-                ct_dependencies = ct_dependencies
-            ).
+            add_tadir_dependency( EXPORTING iv_object       = 'CLAS'
+                                            iv_obj_name     = <lv_handler>
+                                  CHANGING  ct_dependencies = ct_dependencies ).
           ENDIF.
         ENDLOOP.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.
-
 ENDCLASS.
 

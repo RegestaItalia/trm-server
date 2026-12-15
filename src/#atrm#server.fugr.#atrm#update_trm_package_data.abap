@@ -15,5 +15,4 @@ FUNCTION /atrm/update_trm_package_data.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

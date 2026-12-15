@@ -1,21 +1,23 @@
 CLASS /atrm/cl_object_intm DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_intm IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
+    FIELD-SYMBOLS: <ls_object_type>  TYPE any,
+                   <lv_wb_type_part> TYPE any.
     DATA:
-      ls_object_type TYPE wbobjtype,
+      lr_object_type TYPE REF TO data,
       lo_operator    TYPE REF TO object,
       lo_data_model  TYPE REF TO object,
       lr_data        TYPE REF TO data,
@@ -23,30 +25,36 @@ CLASS /atrm/cl_object_intm IMPLEMENTATION.
       ls_dependency  TYPE /atrm/object_dependency.
 
     FIELD-SYMBOLS:
-      <ls_data>      TYPE any,
-      <ls_content>   TYPE any,
-      <lv_obj_name>  TYPE any.
+      <ls_data>     TYPE any,
+      <ls_content>  TYPE any,
+      <lv_obj_name> TYPE any.
 
     TRY.
-        ls_object_type-objtype_tr = 'INTM'.
-        ls_object_type-subtype_wb = ''.
+        CREATE DATA lr_object_type TYPE ('WBOBJTYPE').
+        ASSIGN lr_object_type->* TO <ls_object_type>.
+        ASSIGN COMPONENT 'OBJTYPE_TR' OF STRUCTURE <ls_object_type> TO <lv_wb_type_part>.
+        <lv_wb_type_part> = 'INTM'.
+        ASSIGN COMPONENT 'SUBTYPE_WB' OF STRUCTURE <ls_object_type> TO <lv_wb_type_part>.
+        <lv_wb_type_part> = ''.
 
         CALL METHOD ('CL_WB_OBJECT_OPERATOR')=>('CREATE_INSTANCE')
-          EXPORTING object_type = ls_object_type object_key = me->key-obj_name
-          RECEIVING result = lo_operator.
+          EXPORTING object_type = <ls_object_type>
+                    object_key  = me->key-obj_name
+          RECEIVING result      = lo_operator.
         CALL METHOD lo_operator->('IF_WB_OBJECT_OPERATOR~READ')
-          EXPORTING version = 'A' data_selection = 'AL'
+          EXPORTING version        = 'A'
+                    data_selection = 'AL'
           IMPORTING eo_object_data = lo_data_model.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_DATATYPE_NAME')
           EXPORTING p_data_selection = 'AL'
-          RECEIVING result = lv_data_type.
+          RECEIVING result           = lv_data_type.
         CHECK lv_data_type IS NOT INITIAL.
 
         CREATE DATA lr_data TYPE (lv_data_type).
         ASSIGN lr_data->* TO <ls_data>.
         CALL METHOD lo_data_model->('IF_WB_OBJECT_DATA_MODEL~GET_SELECTED_DATA')
           EXPORTING p_data_selection = 'AL'
-          IMPORTING p_data = <ls_data>.
+          IMPORTING p_data           = <ls_data>.
 
         ASSIGN COMPONENT 'CONTENT' OF STRUCTURE <ls_data> TO <ls_content>.
         IF sy-subrc <> 0.
@@ -54,17 +62,18 @@ CLASS /atrm/cl_object_intm IMPLEMENTATION.
         ENDIF.
 
         ASSIGN COMPONENT 'GENERAL_INFORMATION-INTELLIGENT_SCENARIO' OF STRUCTURE <ls_content>
-          TO <lv_obj_name>.
+               TO <lv_obj_name>.
         CHECK sy-subrc = 0.
         CHECK <lv_obj_name> IS NOT INITIAL.
 
         CALL METHOD get_tadir_dependency
-          EXPORTING object = 'INTS' obj_name = <lv_obj_name>
+          EXPORTING object     = 'INTS'
+                    obj_name   = <lv_obj_name>
           RECEIVING dependency = ls_dependency.
         APPEND ls_dependency TO dependencies.
       CATCH cx_root.
         " optional intelligent scenario model API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.
+

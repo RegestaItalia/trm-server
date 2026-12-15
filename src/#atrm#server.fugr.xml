@@ -15,7 +15,7 @@
      <IMPORT>
       <RSIMP>
        <PARAMETER>OWNER_TOKEN</PARAMETER>
-       <TYP>SYSUUID_C32</TYP>
+       <TYP>/ATRM/ACT_LOCK_OWNER_TOKEN</TYP>
       </RSIMP>
       <RSIMP>
        <PARAMETER>ACTION_NAME</PARAMETER>
@@ -832,7 +832,7 @@
      <TABLES>
       <RSTBL>
        <PARAMETER>MESSAGES</PARAMETER>
-       <DBSTRUCT>SYMSG</DBSTRUCT>
+       <DBSTRUCT>/ATRM/SYMSG</DBSTRUCT>
       </RSTBL>
      </TABLES>
      <EXCEPTION>
@@ -1075,6 +1075,40 @@
       </RSFDO>
       <RSFDO>
        <PARAMETER>GENERIC</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+     </DOCUMENTATION>
+    </item>
+    <item>
+     <FUNCNAME>/ATRM/GET_CLIENT</FUNCNAME>
+     <REMOTE_CALL>R</REMOTE_CALL>
+     <SHORT_TEXT>TRM: logon client and its transport setting</SHORT_TEXT>
+     <EXPORT>
+      <RSEXP>
+       <PARAMETER>CLIENT</PARAMETER>
+       <TYP>MANDT</TYP>
+      </RSEXP>
+      <RSEXP>
+       <PARAMETER>CCCORACTIV</PARAMETER>
+       <TYP>CCCORACTIV</TYP>
+      </RSEXP>
+     </EXPORT>
+     <EXCEPTION>
+      <RSEXC>
+       <EXCEPTION>TRM_RFC_UNAUTHORIZED</EXCEPTION>
+      </RSEXC>
+     </EXCEPTION>
+     <DOCUMENTATION>
+      <RSFDO>
+       <PARAMETER>CLIENT</PARAMETER>
+       <KIND>P</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>CCCORACTIV</PARAMETER>
+       <KIND>P</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>TRM_RFC_UNAUTHORIZED</PARAMETER>
        <KIND>X</KIND>
       </RSFDO>
      </DOCUMENTATION>
@@ -1444,6 +1478,52 @@
       </RSFDO>
       <RSFDO>
        <PARAMETER>NOT_FOUND</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>GENERIC</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+     </DOCUMENTATION>
+    </item>
+    <item>
+     <FUNCNAME>/ATRM/GET_HTTP_BASE_URL</FUNCNAME>
+     <REMOTE_CALL>R</REMOTE_CALL>
+     <SHORT_TEXT>Get ICF HTTP(S) base URL</SHORT_TEXT>
+     <IMPORT>
+      <RSIMP>
+       <PARAMETER>SERVICE</PARAMETER>
+       <OPTIONAL>X</OPTIONAL>
+       <TYP>STRING</TYP>
+      </RSIMP>
+     </IMPORT>
+     <EXPORT>
+      <RSEXP>
+       <PARAMETER>BASE_URL</PARAMETER>
+       <TYP>STRING</TYP>
+      </RSEXP>
+     </EXPORT>
+     <EXCEPTION>
+      <RSEXC>
+       <EXCEPTION>TRM_RFC_UNAUTHORIZED</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>GENERIC</EXCEPTION>
+      </RSEXC>
+     </EXCEPTION>
+     <DOCUMENTATION>
+      <RSFDO>
+       <PARAMETER>SERVICE</PARAMETER>
+       <KIND>P</KIND>
+       <STEXT>ICF service path (e.g. /ztrmserver), appended to the URL</STEXT>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>BASE_URL</PARAMETER>
+       <KIND>P</KIND>
+       <STEXT>URL (protocol://host:port[/service])</STEXT>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>TRM_RFC_UNAUTHORIZED</PARAMETER>
        <KIND>X</KIND>
       </RSFDO>
       <RSFDO>
@@ -2084,6 +2164,75 @@
      </DOCUMENTATION>
     </item>
     <item>
+     <FUNCNAME>/ATRM/LOG_ACTION_OUTPUT</FUNCNAME>
+     <REMOTE_CALL>R</REMOTE_CALL>
+     <SHORT_TEXT>TRM action log: add full output lines</SHORT_TEXT>
+     <IMPORT>
+      <RSIMP>
+       <PARAMETER>ACTION_ID</PARAMETER>
+       <TYP>/ATRM/LOG_ACTION_ID</TYP>
+      </RSIMP>
+      <RSIMP>
+       <PARAMETER>LINES</PARAMETER>
+       <TYP>/ATRM/LOG_OUT_T</TYP>
+      </RSIMP>
+     </IMPORT>
+     <EXCEPTION>
+      <RSEXC>
+       <EXCEPTION>TRM_RFC_UNAUTHORIZED</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>INVALID_INPUT</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>ENQUEUE_ERROR</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>NOT_FOUND</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>INSERT_ERROR</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>GENERIC</EXCEPTION>
+      </RSEXC>
+     </EXCEPTION>
+     <DOCUMENTATION>
+      <RSFDO>
+       <PARAMETER>ACTION_ID</PARAMETER>
+       <KIND>P</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>LINES</PARAMETER>
+       <KIND>P</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>TRM_RFC_UNAUTHORIZED</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>INVALID_INPUT</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>ENQUEUE_ERROR</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>NOT_FOUND</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>INSERT_ERROR</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>GENERIC</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+     </DOCUMENTATION>
+    </item>
+    <item>
      <FUNCNAME>/ATRM/LOG_ACTION_START</FUNCNAME>
      <REMOTE_CALL>R</REMOTE_CALL>
      <SHORT_TEXT>TRM action log: start action</SHORT_TEXT>
@@ -2440,7 +2589,7 @@
      <IMPORT>
       <RSIMP>
        <PARAMETER>OWNER_TOKEN</PARAMETER>
-       <TYP>SYSUUID_C32</TYP>
+       <TYP>/ATRM/ACT_LOCK_OWNER_TOKEN</TYP>
       </RSIMP>
       <RSIMP>
        <PARAMETER>KEYS</PARAMETER>
@@ -2634,6 +2783,40 @@
       </RSFDO>
       <RSFDO>
        <PARAMETER>DEQUEUE_ERROR</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>GENERIC</PARAMETER>
+       <KIND>X</KIND>
+      </RSFDO>
+     </DOCUMENTATION>
+    </item>
+    <item>
+     <FUNCNAME>/ATRM/RESET_TABLE_BUFFER</FUNCNAME>
+     <REMOTE_CALL>R</REMOTE_CALL>
+     <SHORT_TEXT>Reset table buffer on all application servers</SHORT_TEXT>
+     <IMPORT>
+      <RSIMP>
+       <PARAMETER>TABNAME</PARAMETER>
+       <TYP>TABNAME</TYP>
+      </RSIMP>
+     </IMPORT>
+     <EXCEPTION>
+      <RSEXC>
+       <EXCEPTION>TRM_RFC_UNAUTHORIZED</EXCEPTION>
+      </RSEXC>
+      <RSEXC>
+       <EXCEPTION>GENERIC</EXCEPTION>
+      </RSEXC>
+     </EXCEPTION>
+     <DOCUMENTATION>
+      <RSFDO>
+       <PARAMETER>TABNAME</PARAMETER>
+       <KIND>P</KIND>
+       <STEXT>Buffered table</STEXT>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>TRM_RFC_UNAUTHORIZED</PARAMETER>
        <KIND>X</KIND>
       </RSFDO>
       <RSFDO>

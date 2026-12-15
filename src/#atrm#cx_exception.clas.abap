@@ -1,7 +1,7 @@
 CLASS /atrm/cx_exception DEFINITION
   PUBLIC
   INHERITING FROM cx_static_check
-  CREATE PROTECTED .
+  CREATE PROTECTED.
 
   PUBLIC SECTION.
     INTERFACES if_t100_message.
@@ -28,16 +28,7 @@ CLASS /atrm/cx_exception DEFINITION
         pa_exception             TYPE string VALUE 'PA_EXCEPTION',
         program_not_found        TYPE string VALUE 'PROGRAM_NOT_FOUND',
         package_not_temporary    TYPE string VALUE 'PACKAGE_NOT_TEMPORARY',
-      END OF c_reason .
-
-    "! Constructor
-    "! Initializes the exception with optional text ID and root cause
-    "! @parameter textid | Optional message class ID
-    "! @parameter previous | Optional reference to previous (inner) exception
-    METHODS constructor
-      IMPORTING
-        !textid   LIKE textid OPTIONAL
-        !previous LIKE previous OPTIONAL.
+      END OF c_reason.
 
     "! Returns the stored reason code for the exception
     "! @parameter rv_reason | One of the defined constants in `c_reason`, or 'GENERIC' by default
@@ -55,29 +46,33 @@ CLASS /atrm/cx_exception DEFINITION
       RETURNING VALUE(rt_stack) TYPE tyt_log.
 
     "! Factory method to raise a /atrm/cx_exception with optional context
-    "! @parameter iv_message | Optional plain-text message (used if no root exception given)
-    "! @parameter io_root    | Optional root exception to wrap (e.g., CX_ROOT or subclass)
-    "! @parameter iv_reason  | Optional reason identifier (use `c_reason-*`)
-    "! @parameter it_log     | Optional detailed message log for diagnostics
-    "! @raising /atrm/cx_exception | Always raises itself
+    "! @parameter iv_message         | Optional plain-text message (used if no root exception given)
+    "! @parameter io_root            | Optional root exception to wrap (e.g., CX_ROOT or subclass)
+    "! @parameter iv_reason          | Optional reason identifier (use `c_reason-*`)
+    "! @parameter it_log             | Optional detailed message log for diagnostics
+    "! @raising   /atrm/cx_exception | Always raises itself
     CLASS-METHODS raise
-      IMPORTING iv_message TYPE string OPTIONAL
+      IMPORTING iv_message TYPE string         OPTIONAL
                 io_root    TYPE REF TO cx_root OPTIONAL
-                iv_reason  TYPE string OPTIONAL
-                it_log     TYPE tyt_log OPTIONAL
+                iv_reason  TYPE string         OPTIONAL
+                it_log     TYPE tyt_log        OPTIONAL
       RAISING   /atrm/cx_exception.
 
-    DATA: message TYPE symsg READ-ONLY.
+    DATA: message TYPE /atrm/symsg READ-ONLY.
+
   PROTECTED SECTION.
     DATA: gv_reason TYPE string,
           gt_log    TYPE tyt_log,
           gt_stack  TYPE tyt_log.
+
   PRIVATE SECTION.
     CLASS-METHODS get_call_stack
       RETURNING VALUE(rt_stack) TYPE tyt_log.
+
     CLASS-METHODS get_caused_by
       IMPORTING io_root         TYPE REF TO cx_root
       RETURNING VALUE(rt_stack) TYPE tyt_log.
+
     CLASS-METHODS append_line
       IMPORTING iv_text TYPE string
       CHANGING  ct_log  TYPE tyt_log.
@@ -85,23 +80,7 @@ CLASS /atrm/cx_exception DEFINITION
 ENDCLASS.
 
 
-
 CLASS /atrm/cx_exception IMPLEMENTATION.
-
-  METHOD constructor ##ADT_SUPPRESS_GENERATION.
-    CALL METHOD super->constructor
-      EXPORTING
-        textid   = textid
-        previous = previous.
-    MOVE-CORRESPONDING sy TO me->message.
-    if_t100_message~t100key-msgid = me->message-msgid.
-    if_t100_message~t100key-msgno = me->message-msgno.
-    if_t100_message~t100key-attr1 = me->message-msgv1.
-    if_t100_message~t100key-attr2 = me->message-msgv2.
-    if_t100_message~t100key-attr3 = me->message-msgv3.
-    if_t100_message~t100key-attr4 = me->message-msgv4.
-  ENDMETHOD.
-
   METHOD reason.
     IF gv_reason IS INITIAL.
       rv_reason = c_reason-generic.
@@ -125,11 +104,17 @@ CLASS /atrm/cx_exception IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD raise.
+    " raise is the only place that creates the exception (CREATE PROTECTED):
+    " the sy message is copied here, so the constructor stays the generated
+    " one and needs no ##ADT_SUPPRESS_GENERATION pragma (not known on 7.00)
     DATA: lo_exc      TYPE REF TO /atrm/cx_exception,
           lo_root     TYPE REF TO cx_root,
           lo_trm_root TYPE REF TO /atrm/cx_exception,
           lt_caused   TYPE tyt_log,
+          ls_message  TYPE /atrm/symsg,
+          lv_text     TYPE string,
           lv_dummy    TYPE string.
+
     IF io_root IS BOUND.
       lo_root = io_root.
       WHILE lo_root->previous IS BOUND.
@@ -141,24 +126,34 @@ CLASS /atrm/cx_exception IMPLEMENTATION.
       ENDTRY.
       IF lo_trm_root IS BOUND.
         MESSAGE ID lo_trm_root->message-msgid
-          TYPE 'I'
-          NUMBER lo_trm_root->message-msgno
-          WITH lo_trm_root->message-msgv1
-               lo_trm_root->message-msgv2
-               lo_trm_root->message-msgv3
-               lo_trm_root->message-msgv4
-          INTO lv_dummy.
+                TYPE 'I'
+                NUMBER lo_trm_root->message-msgno
+                WITH lo_trm_root->message-msgv1
+                     lo_trm_root->message-msgv2
+                     lo_trm_root->message-msgv3
+                     lo_trm_root->message-msgv4
+                INTO lv_dummy.
       ELSE.
-        cl_message_helper=>set_msg_vars_for_clike( lo_root->get_text( ) ).
+        lv_text = lo_root->get_text( ).
+        cl_message_helper=>set_msg_vars_for_clike( lv_text ).
       ENDIF.
     ELSEIF iv_message IS SUPPLIED.
       cl_message_helper=>set_msg_vars_for_clike( iv_message ).
     ENDIF.
-    CREATE OBJECT lo_exc EXPORTING previous = lo_root.
+    MOVE-CORRESPONDING sy TO ls_message.
+    CREATE OBJECT lo_exc
+      EXPORTING previous = lo_root.
+    lo_exc->message = ls_message.
+    lo_exc->if_t100_message~t100key-msgid = ls_message-msgid.
+    lo_exc->if_t100_message~t100key-msgno = ls_message-msgno.
+    lo_exc->if_t100_message~t100key-attr1 = ls_message-msgv1.
+    lo_exc->if_t100_message~t100key-attr2 = ls_message-msgv2.
+    lo_exc->if_t100_message~t100key-attr3 = ls_message-msgv3.
+    lo_exc->if_t100_message~t100key-attr4 = ls_message-msgv4.
     lo_exc->gv_reason = iv_reason.
-    lo_exc->gt_log = it_log.
-    "keep the diagnostics of a wrapped trm exception: its log and the stack
-    "of where it was originally raised are more useful than the rethrow point
+    lo_exc->gt_log    = it_log.
+    " keep the diagnostics of a wrapped trm exception: its log and the stack
+    " of where it was originally raised are more useful than the rethrow point
     IF lo_trm_root IS BOUND.
       IF lo_exc->gt_log IS INITIAL.
         lo_exc->gt_log = lo_trm_root->gt_log.
@@ -182,22 +177,22 @@ CLASS /atrm/cx_exception IMPLEMENTATION.
           lv_lineno    TYPE c LENGTH 10.
 
     CALL FUNCTION 'SYSTEM_CALLSTACK'
-      IMPORTING
-        callstack = lt_callstack.
+      IMPORTING callstack = lt_callstack.
 
     APPEND 'Exception stack:' TO rt_stack.                  "#EC NOTEXT
     LOOP AT lt_callstack INTO ls_callstack.
-      "skip the frames of this class (raise, get_call_stack)
+      " skip the frames of this class (raise, get_call_stack)
       IF ls_callstack-mainprogram CP '/ATRM/CX_EXCEPTION*'.
         CONTINUE.
       ENDIF.
       lv_lineno = ls_callstack-line.
       CONDENSE lv_lineno.
       CONCATENATE '  at' ls_callstack-blocktype ls_callstack-blockname
-        INTO lv_line SEPARATED BY space.
+                  INTO lv_line SEPARATED BY space.
       CONCATENATE lv_line ' (' ls_callstack-include ':' lv_lineno ')'
-        INTO lv_line.
-      append_line( EXPORTING iv_text = lv_line CHANGING ct_log = rt_stack ).
+                  INTO lv_line.
+      append_line( EXPORTING iv_text = lv_line
+                   CHANGING  ct_log  = rt_stack ).
     ENDLOOP.
   ENDMETHOD.
 
@@ -216,26 +211,26 @@ CLASS /atrm/cx_exception IMPLEMENTATION.
       REPLACE FIRST OCCURRENCE OF '\CLASS=' IN lv_class WITH ''.
       lv_text = lo_exc->get_text( ).
       CONCATENATE 'Caused by:' lv_class lv_text
-        INTO lv_line SEPARATED BY space.                    "#EC NOTEXT
-      append_line( EXPORTING iv_text = lv_line CHANGING ct_log = rt_stack ).
+                  INTO lv_line SEPARATED BY space.                    "#EC NOTEXT
+      append_line( EXPORTING iv_text = lv_line
+                   CHANGING  ct_log  = rt_stack ).
       CALL METHOD lo_exc->get_source_position
-        IMPORTING
-          include_name = lv_include
-          source_line  = lv_source
-      .
+        IMPORTING include_name = lv_include
+                  source_line  = lv_source.
       IF lv_include IS NOT INITIAL.
         lv_lineno = lv_source.
         CONDENSE lv_lineno.
         CONCATENATE '  at' lv_include INTO lv_line SEPARATED BY space.
         CONCATENATE lv_line ':' lv_lineno INTO lv_line.
-        append_line( EXPORTING iv_text = lv_line CHANGING ct_log = rt_stack ).
+        append_line( EXPORTING iv_text = lv_line
+                     CHANGING  ct_log  = rt_stack ).
       ENDIF.
       lo_exc = lo_exc->previous.
     ENDWHILE.
   ENDMETHOD.
 
   METHOD append_line.
-    "log lines are tdline (132 chars): split longer texts into consecutive lines
+    " log lines are tdline (132 chars): split longer texts into consecutive lines
     DATA: lv_len    TYPE i,
           lv_off    TYPE i,
           lv_chunk  TYPE i,

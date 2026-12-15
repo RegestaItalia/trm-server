@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Aktionsprotokoll: Ereignisnummer</DDTEXT>
+     <REPTEXT>Lfd.Nr</REPTEXT>
+     <SCRTEXT_S>Lfd. Nr.</SCRTEXT_S>
+     <SCRTEXT_M>Laufende Nummer</SCRTEXT_M>
+     <SCRTEXT_L>Ereignisnummer</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Journal des actions TRM : séquence d&apos;événement</DDTEXT>
+     <REPTEXT>Séq.</REPTEXT>
+     <SCRTEXT_S>Séq.</SCRTEXT_S>
+     <SCRTEXT_M>Séquence</SCRTEXT_M>
+     <SCRTEXT_L>Séquence d&apos;événement</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Log azioni TRM: sequenza evento</DDTEXT>
+     <REPTEXT>Seq.</REPTEXT>
+     <SCRTEXT_S>Seq.</SCRTEXT_S>
+     <SCRTEXT_M>Sequenza</SCRTEXT_M>
+     <SCRTEXT_L>Sequenza evento</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

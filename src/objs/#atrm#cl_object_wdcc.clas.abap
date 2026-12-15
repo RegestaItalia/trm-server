@@ -1,18 +1,19 @@
 CLASS /atrm/cl_object_wdcc DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
+    TYPE-POOLS abap.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_table      TYPE tabname,
@@ -39,21 +40,21 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
       ls_dependency TYPE /atrm/object_dependency.
 
     FIELD-SYMBOLS:
-      <lt_rows>  TYPE STANDARD TABLE,
-      <ls_row>   TYPE any,
-      <lv_id>    TYPE any,
-      <lv_type>  TYPE any,
-      <lv_var>   TYPE any,
-      <lo_analyzer>  TYPE any,
-      <lt_types>     TYPE ANY TABLE,
-      <ls_type>      TYPE any,
-      <lt_attrs>     TYPE ANY TABLE,
-      <ls_attr>      TYPE any,
-      <lt_values>    TYPE ANY TABLE,
-      <ls_value>     TYPE any,
-      <lv_comp>      TYPE any,
-      <ls_kinds>     TYPE any,
-      <lv_value> TYPE any.
+      <lt_rows>     TYPE STANDARD TABLE,
+      <ls_row>      TYPE any,
+      <lv_id>       TYPE any,
+      <lv_type>     TYPE any,
+      <lv_var>      TYPE any,
+      <lo_analyzer> TYPE any,
+      <lt_types>    TYPE ANY TABLE,
+      <ls_type>     TYPE any,
+      <lt_attrs>    TYPE ANY TABLE,
+      <ls_attr>     TYPE any,
+      <lt_values>   TYPE ANY TABLE,
+      <ls_value>    TYPE any,
+      <lv_comp>     TYPE any,
+      <ls_kinds>    TYPE any,
+      <lv_value>    TYPE any.
 
     ls_config_key = me->key-obj_name.
     lv_name = ls_config_key-config_id.
@@ -63,12 +64,11 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
     CONCATENATE lv_where ' AND ENHNAME = '' ''' INTO lv_wul_where RESPECTING BLANKS.
 
     " Configured component
-    append_table_dependencies(
-      EXPORTING table_name   = 'WDY_CONFIG_DATA'
-                where_clause = lv_where
-                object_field = 'COMPONENT'
-                object_type  = 'WDYN'
-      CHANGING  dependencies = dependencies ).
+    append_table_dependencies( EXPORTING table_name   = 'WDY_CONFIG_DATA'
+                                         where_clause = lv_where
+                                         object_field = 'COMPONENT'
+                                         object_type  = 'WDYN'
+                               CHANGING  dependencies = dependencies ).
 
     " Used configurations (parent configuration, embedded UIBB configurations) and components
     TRY.
@@ -82,14 +82,15 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
           ASSIGN COMPONENT 'USED_CONFIG_VAR' OF STRUCTURE <ls_row> TO <lv_var>.
           IF <lv_id> IS ASSIGNED AND <lv_id> IS NOT INITIAL.
             CLEAR ls_config_key.
-            ls_config_key-config_id = <lv_id>.
+            ls_config_key-config_id   = <lv_id>.
             ls_config_key-config_type = <lv_type>.
-            ls_config_key-config_var = <lv_var>.
+            ls_config_key-config_var  = <lv_var>.
             lv_name = ls_config_key.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WDCC' obj_name = lv_name
+                  EXPORTING object     = 'WDCC'
+                            obj_name   = lv_name
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -101,7 +102,8 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WDYN' obj_name = <lv_value>
+                  EXPORTING object     = 'WDYN'
+                            obj_name   = <lv_value>
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -122,13 +124,10 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
 
         " Parameter names of GET_ATTRIBUTES_FOR_TYPE (single importing + returning)
         CALL METHOD cl_abap_typedescr=>describe_by_name
-          EXPORTING
-            p_name         = lv_intf
-          RECEIVING
-            p_descr_ref    = lo_descr
-          EXCEPTIONS
-            type_not_found = 1
-            OTHERS         = 2.
+          EXPORTING  p_name         = lv_intf
+          RECEIVING  p_descr_ref    = lo_descr
+          EXCEPTIONS type_not_found = 1
+                     OTHERS         = 2.
         IF sy-subrc <> 0.
           RETURN.
         ENDIF.
@@ -153,10 +152,8 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
         ASSIGN lr_analyzer->* TO <lo_analyzer>.
         ls_config_key = me->key-obj_name.
         CALL METHOD ('CL_WDR_CFG_ANALYZE_CONFIG_DATA')=>('CREATE_FOR_CONFIG_KEY')
-          EXPORTING
-            config_key           = ls_config_key
-          IMPORTING
-            config_data_analyzer = <lo_analyzer>.
+          EXPORTING config_key           = ls_config_key
+          IMPORTING config_data_analyzer = <lo_analyzer>.
         lo_analyzer = <lo_analyzer>.
         IF lo_analyzer IS NOT BOUND.
           RETURN.
@@ -192,12 +189,12 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
 
         CREATE DATA lr_attributes TYPE (`IF_WDR_CFG_ANALYZE_CONFIG_DATA=>TY_T_ATTRIBUTE_VALUES`).
         ASSIGN lr_attributes->* TO <lt_attrs>.
-        ls_ptab-name = lv_par_in.
-        ls_ptab-kind = cl_abap_objectdescr=>exporting.
+        ls_ptab-name  = lv_par_in.
+        ls_ptab-kind  = cl_abap_objectdescr=>exporting.
         ls_ptab-value = lr_types.
         INSERT ls_ptab INTO TABLE lt_ptab.
-        ls_ptab-name = lv_par_out.
-        ls_ptab-kind = cl_abap_objectdescr=>receiving.
+        ls_ptab-name  = lv_par_out.
+        ls_ptab-kind  = cl_abap_objectdescr=>receiving.
         ls_ptab-value = lr_attributes.
         INSERT ls_ptab INTO TABLE lt_ptab.
         CALL METHOD lo_analyzer->(lv_method)
@@ -220,16 +217,19 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
                 IF <lv_comp> = 'SEOCLSNAME'.
                   TRY.
                       CALL METHOD get_tadir_dependency
-                        EXPORTING object = 'CLAS' obj_name = lv_name
+                        EXPORTING object     = 'CLAS'
+                                  obj_name   = lv_name
                         RECEIVING dependency = ls_dependency.
                     CATCH cx_root.
                       CALL METHOD get_tadir_dependency
-                        EXPORTING object = 'INTF' obj_name = lv_name
+                        EXPORTING object     = 'INTF'
+                                  obj_name   = lv_name
                         RECEIVING dependency = ls_dependency.
                   ENDTRY.
                 ELSE.
                   CALL METHOD get_tadir_dependency
-                    EXPORTING object = 'WDYN' obj_name = lv_name
+                    EXPORTING object     = 'WDYN'
+                              obj_name   = lv_name
                     RECEIVING dependency = ls_dependency.
                 ENDIF.
                 APPEND ls_dependency TO dependencies.
@@ -242,8 +242,8 @@ CLASS /atrm/cl_object_wdcc IMPLEMENTATION.
         " optional Web Dynpro configuration API may not exist in the target system
     ENDTRY.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
-
 ENDCLASS.

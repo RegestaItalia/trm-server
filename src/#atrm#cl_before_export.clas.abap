@@ -4,19 +4,18 @@ CLASS /atrm/cl_before_export DEFINITION
   CREATE PUBLIC.
 
   PUBLIC SECTION.
-
     TYPES: tyt_skip TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 
     "! Constructor
-    "! @parameter skip | Table of checks to skip
+    "! @parameter skip      | Table of checks to skip
     "! @parameter transport | Reference to the transport object
     METHODS constructor
       IMPORTING skip      TYPE tyt_skip
                 transport TYPE REF TO /atrm/cl_transport.
 
     "! Eentry point, executes checks
-    "! @raising /atrm/cx_exception | Exception
-    "! @parameter messages | Messages from processing
+    "! @raising   /atrm/cx_exception | Exception
+    "! @parameter messages           | Messages from processing
     METHODS run
       EXPORTING messages TYPE /atrm/symsg_tab
       RAISING   /atrm/cx_exception.
@@ -24,7 +23,6 @@ CLASS /atrm/cl_before_export DEFINITION
   PROTECTED SECTION.
 
   PRIVATE SECTION.
-
     DATA: gt_skip      TYPE tyt_skip,
           go_transport TYPE REF TO /atrm/cl_transport,
           gt_e071      TYPE /atrm/cl_transport=>tyt_e071,
@@ -36,9 +34,7 @@ CLASS /atrm/cl_before_export DEFINITION
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_before_export IMPLEMENTATION.
-
   METHOD constructor.
     gt_skip[] = skip[].
     gt_e071 = go_transport->get_e071( ).
@@ -62,13 +58,11 @@ CLASS /atrm/cl_before_export IMPLEMENTATION.
 
     CLEAR lv_run.
     CALL FUNCTION 'STREE_BEFORE_EXPORT'
-      EXPORTING
-        iv_client = sy-mandt
-      TABLES
-        tt_e071   = gt_e071
-        tt_e071k  = gt_e071k.
+      EXPORTING iv_client = sy-mandt
+      TABLES    tt_e071   = gt_e071
+                tt_e071k  = gt_e071k.
     CLEAR lt_log[].
-    IMPORT lt_log = lt_log FROM MEMORY  ID 'APPEND_LOG'.
+    IMPORT lt_log = lt_log FROM MEMORY ID 'APPEND_LOG'.
 
     CLEAR ls_log.
     LOOP AT lt_log INTO ls_log WHERE severity = 'E' OR severity = 'A'.
@@ -88,21 +82,18 @@ CLASS /atrm/cl_before_export IMPLEMENTATION.
 
     CLEAR lt_selection.
     CLEAR ls_selection.
-    ls_selection-selname ='P_TRKORR'.
-    ls_selection-kind = 'P'.
-    ls_selection-low = go_transport->get_trkorr( ).
+    ls_selection-selname = 'P_TRKORR'.
+    ls_selection-kind    = 'P'.
+    ls_selection-low     = go_transport->get_trkorr( ).
     APPEND ls_selection TO lt_selection.
     CLEAR ls_selection.
-    ls_selection-selname ='P_EXT'.
-    ls_selection-kind = 'P'.
-    ls_selection-low = 'X'.
+    ls_selection-selname = 'P_EXT'.
+    ls_selection-kind    = 'P'.
+    ls_selection-low     = 'X'.
     APPEND ls_selection TO lt_selection.
 
     SUBMIT rs_stree_objects_to_req_get WITH SELECTION-TABLE lt_selection EXPORTING LIST TO MEMORY AND RETURN. "#EC CI_SUBMIT
     CALL METHOD ('/ATRM/CL_UTILITIES')=>('APPEND_MESSAGES_FROM_MEMORY')
-      CHANGING
-        messages = messages
-    .
+      CHANGING messages = messages.
   ENDMETHOD.
-
 ENDCLASS.

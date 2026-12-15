@@ -1,0 +1,102 @@
+name: ABAP pretty print
+
+# Formats the ABAP sources (src/ and the root *.prog.abap, i.e. ztrm_installer) with
+# SAP's ABAP cleaner and commits the result back to the branch. Layout only: blank
+# lines, indentation, upper-case keywords, lower-case identifiers, alignment. The profile (abap-cleaner.cfj) enables only the layout rules,
+# and two gates make sure nothing else changes before anything is committed:
+#   - scripts/check-format-only.mjs: token comparison with HEAD, only whitespace/case may
+#     differ;
+#   - npm run lint: abaplint v700 + scripts/check-abap700.mjs (SAP_BASIS 700 SP12).
+# If either fails, the job fails and nothing is committed.
+#
+# The commit is pushed with GITHUB_TOKEN, so it does not trigger workflows again.
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - 'src/**/*.abap'
+      - '*.prog.abap'
+      - 'abap-cleaner.cfj'
+      - 'scripts/check-format-only.mjs'
+      - '.github/workflows/abap-pretty-print.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: abap-pretty-print-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  # Pinned: a new ABAP cleaner release can change the output. Bump on purpose.
+  ABAP_CLEANER_VERSION: v1.29.2
+
+jobs:
+  pretty-print:
+    # Pinned: the GTK package name below is specific to Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install abaplint
+        run: npm ci
+
+      - name: Download ABAP cleaner
+        run: |
+          # The Linux build is an Eclipse RCP app: it needs GTK even on the command line.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-0t64 > /dev/null
+          mkdir -p "$RUNNER_TEMP/abap-cleaner"
+          curl -sSfL "https://github.com/SAP/abap-cleaner/releases/download/${ABAP_CLEANER_VERSION}/com.sap.adt.abapcleaner.app-linux.gtk.x86_64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/abap-cleaner"
+          echo "ABAP_CLEANER=$(find "$RUNNER_TEMP/abap-cleaner" -type f -name abap-cleaner -perm -u+x | head -1)" >> "$GITHUB_ENV"
+
+      - name: Pretty print ABAP
+        run: |
+          # Run twice: a second pass settles the few spots the first pass leaves unstable.
+          for pass in 1 2; do
+            "$ABAP_CLEANER" --sourcedir "$GITHUB_WORKSPACE/src" --recursive --overwrite \
+              --profile "$GITHUB_WORKSPACE/abap-cleaner.cfj" --release 700 > /dev/null
+            # Root programs (the standalone installer) are not under src/.
+            for file in "$GITHUB_WORKSPACE"/*.prog.abap; do
+              [ -f "$file" ] || continue
+              "$ABAP_CLEANER" --sourcefile "$file" --targetfile "$file" --overwrite \
+                --profile "$GITHUB_WORKSPACE/abap-cleaner.cfj" --release 700 > /dev/null
+            done
+          done
+          if [ -z "$(git status --porcelain -- src '*.prog.abap')" ]; then
+            echo "Already formatted."
+            echo "CHANGED=false" >> "$GITHUB_ENV"
+          else
+            git diff --stat -- src '*.prog.abap' | tail -1
+            echo "CHANGED=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Check that only whitespace and case changed
+        if: env.CHANGED == 'true'
+        run: node scripts/check-format-only.mjs
+
+      - name: abaplint (syntax v700) + 7.00 compatibility check
+        if: env.CHANGED == 'true'
+        run: npm run lint
+
+      - name: Commit and push
+        if: env.CHANGED == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src '*.prog.abap'
+          git commit -m "Pretty print ABAP (ABAP cleaner ${ABAP_CLEANER_VERSION}, abap-cleaner.cfj)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

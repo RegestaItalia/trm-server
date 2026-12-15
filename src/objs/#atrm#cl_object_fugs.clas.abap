@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_fugs DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_fugs IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       ls_key    TYPE /atrm/object,
@@ -31,5 +31,4 @@ CLASS /atrm/cl_object_fugs IMPLEMENTATION.
         " the generated function-pool program may not exist
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

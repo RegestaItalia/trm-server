@@ -13,13 +13,11 @@ FUNCTION /atrm/get_devclass_objs.
   PERFORM check_auth.
 
   TRY.
-    CREATE OBJECT go_package EXPORTING devclass = devclass.
-    CALL METHOD go_package->get_objects
-      IMPORTING
-        tadir    = tadir[]
-    .
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CREATE OBJECT go_package
+        EXPORTING devclass = devclass.
+      CALL METHOD go_package->get_objects
+        IMPORTING tadir = tadir[].
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

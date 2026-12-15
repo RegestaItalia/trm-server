@@ -1,26 +1,27 @@
 CLASS /atrm/cl_object_iwpr DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     METHODS append_registered
       IMPORTING object_type  TYPE trobjtype
                 technical    TYPE csequence
                 version      TYPE csequence OPTIONAL
       CHANGING  dependencies TYPE /atrm/object_dependency_t.
+
     METHODS append_type
       IMPORTING type_name    TYPE string
       CHANGING  dependencies TYPE /atrm/object_dependency_t.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name       TYPE string,
@@ -34,11 +35,11 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
       ls_dependency TYPE /atrm/object_dependency.
 
     FIELD-SYMBOLS:
-      <lt_rows>     TYPE STANDARD TABLE,
-      <ls_row>      TYPE any,
-      <lv_type>     TYPE any,
-      <lv_object>   TYPE any,
-      <lv_version>  TYPE any.
+      <lt_rows>    TYPE STANDARD TABLE,
+      <ls_row>     TYPE any,
+      <lv_type>    TYPE any,
+      <lv_object>  TYPE any,
+      <lv_version> TYPE any.
 
     lv_name = me->key-obj_name.
     REPLACE ALL OCCURRENCES OF `'` IN lv_name WITH `''`.
@@ -53,7 +54,7 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
     ENDTRY.
     LOOP AT lt_structs INTO lv_struct.
       CHECK lv_struct IS NOT INITIAL.
-      append_type( EXPORTING type_name = lv_struct
+      append_type( EXPORTING type_name    = lv_struct
                    CHANGING  dependencies = dependencies ).
     ENDLOOP.
 
@@ -71,13 +72,15 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
           CHECK <lv_object> IS NOT INITIAL.
           lv_type = <lv_type>.
           IF lv_type = 'IWMO' OR lv_type = 'IWSV'.
-            append_registered( EXPORTING object_type = lv_type technical = <lv_object>
+            append_registered( EXPORTING object_type  = lv_type
+                                         technical    = <lv_object>
                                CHANGING  dependencies = dependencies ).
           ELSE.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = lv_type obj_name = <lv_object>
+                  EXPORTING object     = lv_type
+                            obj_name   = <lv_object>
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -101,9 +104,13 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
           ASSIGN COMPONENT 'OBJECT_VERSION' OF STRUCTURE <ls_row> TO <lv_version>.
           CHECK sy-subrc = 0.
           CHECK <lv_object> IS NOT INITIAL.
-          append_registered( EXPORTING object_type = 'IWSV' technical = <lv_object> version = <lv_version>
+          append_registered( EXPORTING object_type  = 'IWSV'
+                                       technical    = <lv_object>
+                                       version      = <lv_version>
                              CHANGING  dependencies = dependencies ).
-          append_registered( EXPORTING object_type = 'IWMO' technical = <lv_object> version = <lv_version>
+          append_registered( EXPORTING object_type  = 'IWMO'
+                                       technical    = <lv_object>
+                                       version      = <lv_version>
                              CHANGING  dependencies = dependencies ).
         ENDLOOP.
       CATCH cx_root.
@@ -125,7 +132,7 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
               TRY.
                   CLEAR ls_dependency.
                   CALL METHOD get_cds_dependency
-                    EXPORTING entity = lv_value
+                    EXPORTING entity     = lv_value
                     IMPORTING dependency = ls_dependency.
                   IF ls_dependency IS NOT INITIAL.
                     APPEND ls_dependency TO dependencies.
@@ -140,7 +147,7 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tfdir_dependency
-                  EXPORTING funcname = <lv_object>
+                  EXPORTING funcname   = <lv_object>
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -152,7 +159,8 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
 
@@ -199,7 +207,8 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
       TRY.
           CLEAR ls_dependency.
           CALL METHOD get_tadir_dependency
-            EXPORTING object = object_type obj_name = lv_object
+            EXPORTING object     = object_type
+                      obj_name   = lv_object
             RECEIVING dependency = ls_dependency.
           APPEND ls_dependency TO dependencies.
         CATCH cx_root.
@@ -230,7 +239,8 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
       TRY.
           CLEAR ls_dependency.
           CALL METHOD get_tadir_dependency
-            EXPORTING object = lv_type obj_name = lv_object
+            EXPORTING object     = lv_type
+                      obj_name   = lv_object
             RECEIVING dependency = ls_dependency.
           APPEND ls_dependency TO dependencies.
           RETURN.
@@ -242,7 +252,7 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
     TRY.
         CLEAR ls_dependency.
         CALL METHOD get_cds_dependency
-          EXPORTING entity = lv_object
+          EXPORTING entity     = lv_object
           IMPORTING dependency = ls_dependency.
         IF ls_dependency IS NOT INITIAL.
           APPEND ls_dependency TO dependencies.
@@ -251,5 +261,4 @@ CLASS /atrm/cl_object_iwpr IMPLEMENTATION.
         " unknown type
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

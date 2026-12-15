@@ -1,4 +1,4 @@
-FUNCTION /ATRM/GET_TR_TARGETS.
+FUNCTION /atrm/get_tr_targets.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  EXPORTING
@@ -15,5 +15,4 @@ FUNCTION /ATRM/GET_TR_TARGETS.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Transportereignis</DDTEXT>
+     <REPTEXT>Ereignis</REPTEXT>
+     <SCRTEXT_S>Ereignis</SCRTEXT_S>
+     <SCRTEXT_M>Ereignis</SCRTEXT_M>
+     <SCRTEXT_L>Transportereignis</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Événement de transport TRM</DDTEXT>
+     <REPTEXT>Événement</REPTEXT>
+     <SCRTEXT_S>Événement</SCRTEXT_S>
+     <SCRTEXT_M>Événement</SCRTEXT_M>
+     <SCRTEXT_L>Événement de transport</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Evento di trasporto TRM</DDTEXT>
+     <REPTEXT>Evento</REPTEXT>
+     <SCRTEXT_S>Evento</SCRTEXT_S>
+     <SCRTEXT_M>Evento</SCRTEXT_M>
+     <SCRTEXT_L>Evento di trasporto</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

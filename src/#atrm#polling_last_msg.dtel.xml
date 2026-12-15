@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>Polling: letzte Nachricht</DDTEXT>
+     <REPTEXT>Letzte Nachricht</REPTEXT>
+     <SCRTEXT_S>Nachricht</SCRTEXT_S>
+     <SCRTEXT_M>Letzte Nachricht</SCRTEXT_M>
+     <SCRTEXT_L>Letzte Nachricht</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Polling : dernier message</DDTEXT>
+     <REPTEXT>Dernier message</REPTEXT>
+     <SCRTEXT_S>Dern. msg</SCRTEXT_S>
+     <SCRTEXT_M>Dernier message</SCRTEXT_M>
+     <SCRTEXT_L>Dernier message</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Polling: ultimo messaggio</DDTEXT>
+     <REPTEXT>Ultimo messaggio</REPTEXT>
+     <SCRTEXT_S>Ultimo msg</SCRTEXT_S>
+     <SCRTEXT_M>Ultimo messaggio</SCRTEXT_M>
+     <SCRTEXT_L>Ultimo messaggio</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

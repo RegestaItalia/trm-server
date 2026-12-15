@@ -1,4 +1,4 @@
-FUNCTION /ATRM/LOCK_TRANSPORT_OBJS.
+FUNCTION /atrm/lock_transport_objs.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -11,10 +11,10 @@ FUNCTION /ATRM/LOCK_TRANSPORT_OBJS.
   PERFORM check_auth.
 
   TRY.
-    CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
-    go_transport->lock( ).
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
+      go_transport->lock( ).
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

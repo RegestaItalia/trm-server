@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_iatl DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_iatl IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_service    TYPE sobj_name,
@@ -21,12 +21,12 @@ CLASS /atrm/cl_object_iatl IMPLEMENTATION.
     lv_service = me->key-obj_name(14).
     TRY.
         CALL METHOD get_tadir_dependency
-          EXPORTING object = 'IASP' obj_name = lv_service
+          EXPORTING object     = 'IASP'
+                    obj_name   = lv_service
           RECEIVING dependency = ls_dependency.
         APPEND ls_dependency TO dependencies.
       CATCH cx_root.
         " optional parent IAC service may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

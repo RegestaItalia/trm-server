@@ -8,6 +8,34 @@ Legend
 + : added
 - : removed
 
+2026-12-15 v8.2.0
+-------------------
++ sap_basis 7.00 sp12 support (minimum tested release, was 7.02): syntax, install/publish flow and installer
++ action output api (/atrm/log_action_output): the full log of a trm action, in the application log (slg1, object /atrm/log, subobject action, external number = action id), registered on first use; kept 7 days, or the days of tvarvc parameter /atrm/log_retention_days; expired logs are deleted on save, without sbal_delete
++ action log viewer (/atrm/log): full log of an action, long lines wrapped (needs s_appl_log display for /atrm/log)
++ german, french and italian texts of every data element, the action log viewer and the action output log object
++ reset table buffer api (/atrm/reset_table_buffer): invalidates a buffered table on every application server, falling back to the current one (sbuf_tbx_reset on releases without the newer api)
++ http base url api (/atrm/get_http_base_url)
++ client api (/atrm/get_client): logon client and its scc4 change and transport setting
++ post activity: assign a system alias to an odata v2 service (/atrm/cl_pa_assign_ov2_alias)
++ post activity: publish an odata v4 service group (/atrm/cl_pa_publish_ov4_group)
++ installer: warning when trm-rest is installed without trm-server
++ installer: message when online install is not possible (ui add-on/sap_ui missing)
+! enho dependencies (r3tr objects, sub-object roots, enhanced function modules)
+! /atrm/symsg instead of symsg in exception and post activity messages
+! transport copy checks the objects first and stops with the check message (e.g. client-specific objects) instead of copying
+! tms queue text refreshed with the request text, owner and client after import (also by the installer)
+! activate sicf node post activity: the error names the url, the host and the cause, and says when the url wrongly includes the host
+! lock admin: s_tabu_dis (table group) when s_tabu_nam does not exist (older 7.00 sps); denial messages name the failing authorization object
+* package create on releases without I_SUPPRESS_CORR_INSERT (temporary transport request)
+* package create on 7.00: transport target of the package ($spl layers resolved through the parent), repair task when the package comes from another system, cached package checks refreshed
+* transport release on releases without IV_IGNORE_WARNINGS: retried without locking when the only error is tk 313
+* installer: IV_IGNORE_CVERS passed only where TMS_MGR_IMPORT_TR_REQUEST has it
+* installed packages filter by name kept packages with the same name from other registries
+* fiori cache clean post activity: dumped (DYNPRO_SEND_IN_BACKGROUND) when run over RFC, as report /UI2/DELETE_CACHE_AFTER_IMP asks for confirmation; /UI2/CL_CACHE_HANDLER is now called dynamically instead
+* object locks api (/atrm/get_objs_locks): objects changed inside a request (sub-object entries such as LIMU REPS or LIMU METH) were reported as released; locks are now read from the cts lock table
+- legacy migration report (ztrm_migrate)
+
 2026-11-10 v8.1.0
 -------------------
 + trm logs transaction (action, transport and event log viewer)

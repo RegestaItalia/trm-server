@@ -12,10 +12,10 @@ FUNCTION /atrm/delete_tmp_package.
   PERFORM check_auth.
 
   TRY.
-    CREATE OBJECT go_package EXPORTING devclass = devclass.
-    go_package->delete_tmp( ).
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CREATE OBJECT go_package
+        EXPORTING devclass = devclass.
+      go_package->delete_tmp( ).
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

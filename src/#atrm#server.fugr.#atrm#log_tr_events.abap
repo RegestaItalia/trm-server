@@ -1,4 +1,4 @@
-FUNCTION /ATRM/LOG_TR_EVENTS.
+FUNCTION /atrm/log_tr_events.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -15,9 +15,8 @@ FUNCTION /ATRM/LOG_TR_EVENTS.
   PERFORM check_auth.
   TRY.
       CALL METHOD ('/ATRM/CL_ACTION_LOG')=>('ADD_EVENTS')
-        EXPORTING
-          iv_action_id = action_id
-          it_events = events.
+        EXPORTING iv_action_id = action_id
+                  it_events    = events.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.

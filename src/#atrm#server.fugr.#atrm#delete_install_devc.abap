@@ -13,12 +13,9 @@ FUNCTION /atrm/delete_install_devc.
   PERFORM check_auth.
 
   TRY.
-    CALL METHOD ('/ATRM/CL_UTILITIES')=>('DELETE_INSTALL_DEVCLASS')
-      EXPORTING
-        installdevc = installdevc[]
-    .
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CALL METHOD ('/ATRM/CL_UTILITIES')=>('DELETE_INSTALL_DEVCLASS')
+        EXPORTING installdevc = installdevc[].
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

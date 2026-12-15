@@ -1,5 +1,7 @@
 REPORT ztrm_installer.
 
+TYPE-POOLS abap.
+
 TABLES sscrfields.
 
 *******************************************************************
@@ -69,6 +71,9 @@ PARAMETERS:
 
 SELECTION-SCREEN SKIP.
 
+SELECTION-SCREEN COMMENT /1(77) json_err MODIF ID njs.
+SELECTION-SCREEN COMMENT /1(1) json_spc MODIF ID njs.
+
 SELECTION-SCREEN: BEGIN OF TABBED BLOCK psel FOR 15 LINES,
 TAB (20) offline USER-COMMAND tab2 DEFAULT SCREEN 200,
 TAB (20) online USER-COMMAND tab1 DEFAULT SCREEN 100 MODIF ID jsn,
@@ -108,19 +113,17 @@ SELECTION-SCREEN END OF SCREEN 200.
 CLASS lcl_strust DEFINITION FINAL.
   PUBLIC SECTION.
     CLASS-METHODS add_certificate
-      IMPORTING
-        application  TYPE ssfappl
-        certificate  TYPE xstring
-        password     TYPE string OPTIONAL
-      RETURNING
-        VALUE(error) TYPE string.
+      IMPORTING application  TYPE ssfappl
+                certificate  TYPE xstring
+                password     TYPE string OPTIONAL
+      RETURNING VALUE(error) TYPE string.
+
   PRIVATE SECTION.
     CLASS-METHODS get_system_error
-      IMPORTING
-        fallback     TYPE string
-      RETURNING
-        VALUE(error) TYPE string.
+      IMPORTING fallback     TYPE string
+      RETURNING VALUE(error) TYPE string.
 ENDCLASS.
+
 
 CLASS lcl_strust IMPLEMENTATION.
   METHOD add_certificate.
@@ -132,9 +135,10 @@ CLASS lcl_strust IMPLEMENTATION.
           pse_password    TYPE ssfpabpw,
           temporary_file  TYPE localfile,
           distribute      TYPE ssfflag,
-          credential_name TYPE icm_credname,
+          credential_name TYPE REF TO data,
           is_locked       TYPE flag,
           authority_error TYPE REF TO cx_root.
+    FIELD-SYMBOLS <credential_name> TYPE any.
 
     IF certificate IS INITIAL.
       error = 'Cannot install an empty certificate'.
@@ -144,10 +148,9 @@ CLASS lcl_strust IMPLEMENTATION.
 
     TRY.
         CALL METHOD ('CL_ABAP_PSE')=>('AUTHORITY_CHECK')
-          EXPORTING
-            iv_context  = ssl_client_context
-            iv_applic   = application
-            iv_activity = '02'.
+          EXPORTING iv_context  = ssl_client_context
+                    iv_applic   = application
+                    iv_activity = '02'.
       CATCH cx_sy_dyn_call_error.
         " CL_ABAP_PSE is not available on older SAP releases. The
         " SSFPSE_* function modules still enforce their own authorization.
@@ -157,16 +160,13 @@ CLASS lcl_strust IMPLEMENTATION.
     ENDTRY.
 
     CALL FUNCTION 'SSFPSE_FILENAME'
-      EXPORTING
-        context       = ssl_client_context
-        applic        = application
-      IMPORTING
-        psename       = pse_name
-        distrib       = distribute
-        profile       = profile_file
-      EXCEPTIONS
-        pse_not_found = 1
-        OTHERS        = 2.
+      EXPORTING  context       = ssl_client_context
+                 applic        = application
+      IMPORTING  psename       = pse_name
+                 distrib       = distribute
+                 profile       = profile_file
+      EXCEPTIONS pse_not_found = 1
+                 OTHERS        = 2.
     IF sy-subrc <> 0.
       error = get_system_error( 'SSL client PSE was not found' ).
       RETURN.
@@ -174,13 +174,11 @@ CLASS lcl_strust IMPLEMENTATION.
     pse_profile = profile_file.
 
     CALL FUNCTION 'SSFPSE_ENQUEUE'
-      EXPORTING
-        psename         = pse_name
-      EXCEPTIONS
-        database_failed = 1
-        foreign_lock    = 2
-        internal_error  = 3
-        OTHERS          = 4.
+      EXPORTING  psename         = pse_name
+      EXCEPTIONS database_failed = 1
+                 foreign_lock    = 2
+                 internal_error  = 3
+                 OTHERS          = 4.
     IF sy-subrc <> 0.
       error = get_system_error( 'SSL client PSE could not be locked' ).
       RETURN.
@@ -189,16 +187,13 @@ CLASS lcl_strust IMPLEMENTATION.
 
     DO 1 TIMES.
       CALL FUNCTION 'SSFPSE_LOAD'
-        EXPORTING
-          psename           = pse_name
-        IMPORTING
-          id                = pse_id
-          fname             = temporary_file
-        EXCEPTIONS
-          authority_missing = 1
-          database_failed   = 2
-          file_write_failed = 3
-          OTHERS            = 4.
+        EXPORTING  psename           = pse_name
+        IMPORTING  id                = pse_id
+                   fname             = temporary_file
+        EXCEPTIONS authority_missing = 1
+                   database_failed   = 2
+                   file_write_failed = 3
+                   OTHERS            = 4.
       IF sy-subrc <> 0.
         error = get_system_error( 'SSL client PSE could not be loaded' ).
         EXIT.
@@ -209,17 +204,15 @@ CLASS lcl_strust IMPLEMENTATION.
       ENDIF.
 
       CALL FUNCTION 'SSFC_PUT_CERTIFICATE'
-        EXPORTING
-          profile             = pse_profile
-          profilepw           = pse_password
-          certificate         = certificate
-        EXCEPTIONS
-          ssf_krn_error       = 1
-          ssf_krn_nomemory    = 2
-          ssf_krn_nossflib    = 3
-          ssf_krn_invalid_par = 4
-          ssf_krn_certexists  = 5
-          OTHERS              = 6.
+        EXPORTING  profile             = pse_profile
+                   profilepw           = pse_password
+                   certificate         = certificate
+        EXCEPTIONS ssf_krn_error       = 1
+                   ssf_krn_nomemory    = 2
+                   ssf_krn_nossflib    = 3
+                   ssf_krn_invalid_par = 4
+                   ssf_krn_certexists  = 5
+                   OTHERS              = 6.
       IF sy-subrc = 5.
         CLEAR error.
         EXIT.
@@ -229,33 +222,43 @@ CLASS lcl_strust IMPLEMENTATION.
       ENDIF.
 
       CALL FUNCTION 'SSFPSE_STORE'
-        EXPORTING
-          fname             = temporary_file
-          psepin            = pse_password
-          psename           = pse_name
-          id                = pse_id
-          b_newdn           = abap_false
-          b_distribute      = distribute
-        EXCEPTIONS
-          file_load_failed  = 1
-          storing_failed    = 2
-          authority_missing = 3
-          OTHERS            = 4.
+        EXPORTING  fname             = temporary_file
+                   psepin            = pse_password
+                   psename           = pse_name
+                   id                = pse_id
+                   b_newdn           = abap_false
+                   b_distribute      = distribute
+        EXCEPTIONS file_load_failed  = 1
+                   storing_failed    = 2
+                   authority_missing = 3
+                   OTHERS            = 4.
       IF sy-subrc <> 0.
         error = get_system_error( 'SSL client PSE could not be saved' ).
         EXIT.
       ENDIF.
 
-      credential_name = pse_name.
-      CALL FUNCTION 'ICM_SSL_PSE_CHANGED'
-        EXPORTING
-          global              = 1
-          cred_name           = credential_name
-        EXCEPTIONS
-          icm_op_failed       = 1
-          icm_get_serv_failed = 2
-          icm_auth_failed     = 3
-          OTHERS              = 4.
+      " ICM_CREDNAME (and the CRED_NAME parameter) don't exist on older
+      " releases: there, refresh all SSL credentials (GLOBAL = 1) without a name
+      TRY.
+          CREATE DATA credential_name TYPE ('ICM_CREDNAME').
+          ASSIGN credential_name->* TO <credential_name>.
+          <credential_name> = pse_name.
+          CALL FUNCTION 'ICM_SSL_PSE_CHANGED'
+            EXPORTING  global              = 1
+                       cred_name           = <credential_name>
+            EXCEPTIONS icm_op_failed       = 1
+                       icm_get_serv_failed = 2
+                       icm_auth_failed     = 3
+                       OTHERS              = 4.
+        CATCH cx_sy_create_data_error
+              cx_sy_dyn_call_error.
+          CALL FUNCTION 'ICM_SSL_PSE_CHANGED'
+            EXPORTING  global              = 1
+            EXCEPTIONS icm_op_failed       = 1
+                       icm_get_serv_failed = 2
+                       icm_auth_failed     = 3
+                       OTHERS              = 4.
+      ENDTRY.
       IF sy-subrc <> 0.
         error = get_system_error( 'Certificate was saved, but ICM could not be refreshed' ).
       ENDIF.
@@ -264,7 +267,8 @@ CLASS lcl_strust IMPLEMENTATION.
     IF temporary_file IS NOT INITIAL.
       TRY.
           DELETE DATASET temporary_file.
-        CATCH cx_sy_file_open cx_sy_file_authority.
+        CATCH cx_sy_file_open
+              cx_sy_file_authority.
           IF error IS INITIAL.
             error = 'Certificate was saved, but the temporary PSE file could not be deleted'.
           ENDIF.
@@ -273,13 +277,11 @@ CLASS lcl_strust IMPLEMENTATION.
 
     IF is_locked = 'X'.
       CALL FUNCTION 'SSFPSE_DEQUEUE'
-        EXPORTING
-          psename         = pse_name
-        EXCEPTIONS
-          database_failed = 1
-          foreign_lock    = 2
-          internal_error  = 3
-          OTHERS          = 4.
+        EXPORTING  psename         = pse_name
+        EXCEPTIONS database_failed = 1
+                   foreign_lock    = 2
+                   internal_error  = 3
+                   OTHERS          = 4.
       IF sy-subrc <> 0 AND error IS INITIAL.
         error = get_system_error( 'SSL client PSE could not be unlocked' ).
       ENDIF.
@@ -289,7 +291,7 @@ CLASS lcl_strust IMPLEMENTATION.
   METHOD get_system_error.
     IF sy-msgid IS NOT INITIAL.
       MESSAGE ID sy-msgid TYPE 'S' NUMBER sy-msgno
-        WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4 INTO error.
+              WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4 INTO error.
     ENDIF.
     IF error IS INITIAL.
       error = fallback.
@@ -297,26 +299,483 @@ CLASS lcl_strust IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 
+
+* SHA-512 in plain ABAP, for releases without CL_ABAP_MESSAGE_DIGEST (e.g. 7.0).
+* 64-bit words are kept as x LENGTH 8 for bit operations; rotations and
+* additions work on four 16-bit limbs held in type i (no int8 before 7.50).
+CLASS lcl_sha512 DEFINITION FINAL.
+  PUBLIC SECTION.
+    TYPES ty_word TYPE x LENGTH 8.
+
+    CLASS-METHODS hash_b64
+      IMPORTING data        TYPE xstring
+      RETURNING VALUE(hash) TYPE string.
+
+  PRIVATE SECTION.
+    TYPES: BEGIN OF ty_limbs,
+             l0 TYPE i,
+             l1 TYPE i,
+             l2 TYPE i,
+             l3 TYPE i,
+           END OF ty_limbs.
+
+    CLASS-DATA constants TYPE xstring.
+
+    CLASS-METHODS split
+      IMPORTING word         TYPE ty_word
+      RETURNING VALUE(limbs) TYPE ty_limbs.
+
+    CLASS-METHODS join
+      IMPORTING limbs       TYPE ty_limbs
+      RETURNING VALUE(word) TYPE ty_word.
+
+    CLASS-METHODS accumulate
+      IMPORTING word TYPE ty_word
+      CHANGING  sum  TYPE ty_limbs.
+
+    CLASS-METHODS rotate
+      IMPORTING limbs       TYPE ty_limbs
+                bits        TYPE i
+                shift_only  TYPE abap_bool DEFAULT abap_false
+      RETURNING VALUE(word) TYPE ty_word.
+
+    CLASS-METHODS sigma
+      IMPORTING word          TYPE ty_word
+                r1            TYPE i
+                r2            TYPE i
+                r3            TYPE i
+                r3_is_shift   TYPE abap_bool DEFAULT abap_false
+      RETURNING VALUE(result) TYPE ty_word.
+
+    CLASS-METHODS base64
+      IMPORTING data           TYPE xstring
+      RETURNING VALUE(encoded) TYPE string.
+
+    CLASS-METHODS load_constants.
+ENDCLASS.
+
+
+CLASS lcl_sha512 IMPLEMENTATION.
+  METHOD hash_b64.
+    DATA: message    TYPE xstring,
+          padding    TYPE xstring,
+          bit_length TYPE x LENGTH 4,
+          byte_80    TYPE x LENGTH 1 VALUE '80',
+          byte_00    TYPE x LENGTH 1 VALUE '00',
+          length     TYPE i,
+          zeros      TYPE i,
+          blocks     TYPE i,
+          offset     TYPE i,
+          t          TYPE i,
+          w_off      TYPE i,
+          schedule   TYPE x LENGTH 640,
+          h          TYPE x LENGTH 64,
+          digest     TYPE xstring,
+          a          TYPE ty_word,
+          b          TYPE ty_word,
+          c          TYPE ty_word,
+          d          TYPE ty_word,
+          e          TYPE ty_word,
+          f          TYPE ty_word,
+          g          TYPE ty_word,
+          hh         TYPE ty_word,
+          w1         TYPE ty_word,
+          w2         TYPE ty_word,
+          s0         TYPE ty_word,
+          s1         TYPE ty_word,
+          ch         TYPE ty_word,
+          maj        TYPE ty_word,
+          not_e      TYPE ty_word,
+          k          TYPE ty_word,
+          wt         TYPE ty_word,
+          t1         TYPE ty_word,
+          sum        TYPE ty_limbs,
+          i          TYPE i,
+          block      TYPE i,
+          percentage TYPE i,
+          shown      TYPE i VALUE -1,
+          percent_c  TYPE c LENGTH 3,
+          progress   TYPE string.
+
+    IF constants IS INITIAL.
+      load_constants( ).
+    ENDIF.
+
+    " padding: 0x80, zeros up to 112 mod 128, 128-bit big-endian bit length
+    length = xstrlen( data ).
+    zeros = ( 111 - length MOD 128 ) MOD 128.
+    CONCATENATE padding byte_80 INTO padding IN BYTE MODE.
+    DO zeros TIMES.
+      CONCATENATE padding byte_00 INTO padding IN BYTE MODE.
+    ENDDO.
+    DO 12 TIMES.
+      CONCATENATE padding byte_00 INTO padding IN BYTE MODE.
+    ENDDO.
+    bit_length = length * 8.
+    CONCATENATE data padding bit_length INTO message IN BYTE MODE.
+
+    h = constants+640(64).
+    blocks = xstrlen( message ) / 128.
+    offset = 0.
+    DO blocks TIMES.
+      " this is slow (no 64-bit integers before 7.50): show progress, at most once per percent
+      block = sy-index.
+      percentage = ( block * 100 ) DIV blocks.
+      IF percentage <> shown.
+        shown = percentage.
+        percent_c = percentage.
+        CONDENSE percent_c.
+        CONCATENATE 'Calculating release checksum (SHA512 in ABAP):' percent_c INTO progress SEPARATED BY space.
+        CONCATENATE progress '%' INTO progress.
+        CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
+          EXPORTING percentage = percentage
+                    text       = progress.
+      ENDIF.
+      schedule+0(128) = message+offset(128).
+      t = 16.
+      WHILE t < 80.
+        w_off = ( t - 2 ) * 8.
+        w1 = schedule+w_off(8).
+        w_off = ( t - 15 ) * 8.
+        w2 = schedule+w_off(8).
+        s1 = sigma( word        = w1
+                    r1          = 19
+                    r2          = 61
+                    r3          = 6
+                    r3_is_shift = abap_true ).
+        s0 = sigma( word        = w2
+                    r1          = 1
+                    r2          = 8
+                    r3          = 7
+                    r3_is_shift = abap_true ).
+        CLEAR sum.
+        accumulate( EXPORTING word = s1
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = s0
+                    CHANGING  sum  = sum ).
+        w_off = ( t - 7 ) * 8.
+        w1 = schedule+w_off(8).
+        accumulate( EXPORTING word = w1
+                    CHANGING  sum  = sum ).
+        w_off = ( t - 16 ) * 8.
+        w1 = schedule+w_off(8).
+        accumulate( EXPORTING word = w1
+                    CHANGING  sum  = sum ).
+        w_off = t * 8.
+        schedule+w_off(8) = join( sum ).
+        t = t + 1.
+      ENDWHILE.
+
+      a = h+0(8).
+      b = h+8(8).
+      c = h+16(8).
+      d = h+24(8).
+      e = h+32(8).
+      f = h+40(8).
+      g = h+48(8).
+      hh = h+56(8).
+
+      t = 0.
+      WHILE t < 80.
+        w_off = t * 8.
+        k = constants+w_off(8).
+        wt = schedule+w_off(8).
+        s1 = sigma( word = e
+                    r1   = 14
+                    r2   = 18
+                    r3   = 41 ).
+        not_e = BIT-NOT e.
+        ch = ( e BIT-AND f ) BIT-XOR ( not_e BIT-AND g ).
+        CLEAR sum.
+        accumulate( EXPORTING word = hh
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = s1
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = ch
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = k
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = wt
+                    CHANGING  sum  = sum ).
+        t1 = join( sum ).
+        s0 = sigma( word = a
+                    r1   = 28
+                    r2   = 34
+                    r3   = 39 ).
+        maj = ( a BIT-AND b ) BIT-XOR ( a BIT-AND c ) BIT-XOR ( b BIT-AND c ).
+        hh = g.
+        g = f.
+        f = e.
+        CLEAR sum.
+        accumulate( EXPORTING word = d
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = t1
+                    CHANGING  sum  = sum ).
+        e = join( sum ).
+        d = c.
+        c = b.
+        b = a.
+        CLEAR sum.
+        accumulate( EXPORTING word = t1
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = s0
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = maj
+                    CHANGING  sum  = sum ).
+        a = join( sum ).
+        t = t + 1.
+      ENDWHILE.
+
+      i = 0.
+      DO 8 TIMES.
+        w_off = i * 8.
+        CASE i.
+          WHEN 0. w1 = a.
+          WHEN 1. w1 = b.
+          WHEN 2. w1 = c.
+          WHEN 3. w1 = d.
+          WHEN 4. w1 = e.
+          WHEN 5. w1 = f.
+          WHEN 6. w1 = g.
+          WHEN 7. w1 = hh.
+        ENDCASE.
+        w2 = h+w_off(8).
+        CLEAR sum.
+        accumulate( EXPORTING word = w1
+                    CHANGING  sum  = sum ).
+        accumulate( EXPORTING word = w2
+                    CHANGING  sum  = sum ).
+        h+w_off(8) = join( sum ).
+        i = i + 1.
+      ENDDO.
+
+      offset = offset + 128.
+    ENDDO.
+
+    digest = h.
+    hash = base64( digest ).
+  ENDMETHOD.
+
+  METHOD split.
+    DATA half TYPE x LENGTH 2.
+
+    half = word+0(2).
+    limbs-l0 = half.
+    half = word+2(2).
+    limbs-l1 = half.
+    half = word+4(2).
+    limbs-l2 = half.
+    half = word+6(2).
+    limbs-l3 = half.
+  ENDMETHOD.
+
+  METHOD join.
+    DATA: normalized TYPE ty_limbs,
+          carry      TYPE i,
+          half       TYPE x LENGTH 2.
+
+    normalized = limbs.
+    carry = normalized-l3 DIV 65536.
+    normalized-l3 = normalized-l3 MOD 65536.
+    normalized-l2 = normalized-l2 + carry.
+    carry = normalized-l2 DIV 65536.
+    normalized-l2 = normalized-l2 MOD 65536.
+    normalized-l1 = normalized-l1 + carry.
+    carry = normalized-l1 DIV 65536.
+    normalized-l1 = normalized-l1 MOD 65536.
+    normalized-l0 = ( normalized-l0 + carry ) MOD 65536.
+    half = normalized-l0.
+    word+0(2) = half.
+    half = normalized-l1.
+    word+2(2) = half.
+    half = normalized-l2.
+    word+4(2) = half.
+    half = normalized-l3.
+    word+6(2) = half.
+  ENDMETHOD.
+
+  METHOD accumulate.
+    DATA limbs TYPE ty_limbs.
+
+    limbs = split( word ).
+    sum-l0 = sum-l0 + limbs-l0.
+    sum-l1 = sum-l1 + limbs-l1.
+    sum-l2 = sum-l2 + limbs-l2.
+    sum-l3 = sum-l3 + limbs-l3.
+  ENDMETHOD.
+
+  METHOD rotate.
+    " rotate (or shift) right a 64-bit word given as limbs, l0 most significant
+    DATA: moved    TYPE ty_limbs,
+          result   TYPE ty_limbs,
+          wrap     TYPE i,
+          divisor  TYPE i,
+          factor   TYPE i,
+          bit_part TYPE i,
+          quarter  TYPE i.
+
+    quarter = bits DIV 16.
+    CASE quarter.
+      WHEN 0.
+        moved = limbs.
+      WHEN 1.
+        moved-l0 = limbs-l3.
+        moved-l1 = limbs-l0.
+        moved-l2 = limbs-l1.
+        moved-l3 = limbs-l2.
+      WHEN 2.
+        moved-l0 = limbs-l2.
+        moved-l1 = limbs-l3.
+        moved-l2 = limbs-l0.
+        moved-l3 = limbs-l1.
+      WHEN 3.
+        moved-l0 = limbs-l1.
+        moved-l1 = limbs-l2.
+        moved-l2 = limbs-l3.
+        moved-l3 = limbs-l0.
+    ENDCASE.
+
+    " shift_only is used with bits < 16 only (SHA-512 shifts by 6 and 7)
+    IF shift_only = abap_true.
+      wrap = 0.
+    ELSE.
+      wrap = moved-l3.
+    ENDIF.
+
+    bit_part = bits MOD 16.
+    IF bit_part = 0.
+      result = moved.
+      IF shift_only = abap_true.
+        CLEAR result-l0.
+      ENDIF.
+    ELSE.
+      divisor = 1.
+      DO bit_part TIMES.
+        divisor = divisor * 2.
+      ENDDO.
+      factor = 65536 DIV divisor.
+      result-l0 = moved-l0 DIV divisor + ( wrap MOD divisor ) * factor.
+      result-l1 = moved-l1 DIV divisor + ( moved-l0 MOD divisor ) * factor.
+      result-l2 = moved-l2 DIV divisor + ( moved-l1 MOD divisor ) * factor.
+      result-l3 = moved-l3 DIV divisor + ( moved-l2 MOD divisor ) * factor.
+    ENDIF.
+    word = join( result ).
+  ENDMETHOD.
+
+  METHOD sigma.
+    DATA: limbs TYPE ty_limbs,
+          x1    TYPE ty_word,
+          x2    TYPE ty_word,
+          x3    TYPE ty_word.
+
+    limbs = split( word ).
+    x1 = rotate( limbs = limbs
+                 bits  = r1 ).
+    x2 = rotate( limbs = limbs
+                 bits  = r2 ).
+    x3 = rotate( limbs      = limbs
+                 bits       = r3
+                 shift_only = r3_is_shift ).
+    result = x1 BIT-XOR x2 BIT-XOR x3.
+  ENDMETHOD.
+
+  METHOD base64.
+    DATA alphabet TYPE c LENGTH 64 VALUE 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.
+    DATA: length TYPE i,
+          offset TYPE i,
+          rest   TYPE i,
+          group  TYPE x LENGTH 3,
+          value  TYPE i,
+          index  TYPE i,
+          chars  TYPE c LENGTH 4.
+
+    length = xstrlen( data ).
+    offset = 0.
+    WHILE offset < length.
+      rest = length - offset.
+      CLEAR group.
+      IF rest >= 3.
+        group = data+offset(3).
+      ELSE.
+        group+0(rest) = data+offset(rest).
+      ENDIF.
+      value = group.
+      index = value DIV 262144.
+      chars+0(1) = alphabet+index(1).
+      index = ( value DIV 4096 ) MOD 64.
+      chars+1(1) = alphabet+index(1).
+      index = ( value DIV 64 ) MOD 64.
+      chars+2(1) = alphabet+index(1).
+      index = value MOD 64.
+      chars+3(1) = alphabet+index(1).
+      IF rest = 1.
+        chars+2(2) = '=='.
+      ELSEIF rest = 2.
+        chars+3(1) = '='.
+      ENDIF.
+      CONCATENATE encoded chars INTO encoded.
+      offset = offset + 3.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD load_constants.
+    DATA hex TYPE string.
+
+    " 80 round constants (640 bytes), then the 8 initial hash values (64 bytes)
+    CONCATENATE
+      '428A2F98D728AE227137449123EF65CDB5C0FBCFEC4D3B2FE9B5DBA58189DBBC'
+      '3956C25BF348B53859F111F1B605D019923F82A4AF194F9BAB1C5ED5DA6D8118'
+      'D807AA98A303024212835B0145706FBE243185BE4EE4B28C550C7DC3D5FFB4E2'
+      '72BE5D74F27B896F80DEB1FE3B1696B19BDC06A725C71235C19BF174CF692694'
+      'E49B69C19EF14AD2EFBE4786384F25E30FC19DC68B8CD5B5240CA1CC77AC9C65'
+      '2DE92C6F592B02754A7484AA6EA6E4835CB0A9DCBD41FBD476F988DA831153B5'
+      '983E5152EE66DFABA831C66D2DB43210B00327C898FB213FBF597FC7BEEF0EE4'
+      'C6E00BF33DA88FC2D5A79147930AA72506CA6351E003826F142929670A0E6E70'
+      '27B70A8546D22FFC2E1B21385C26C9264D2C6DFC5AC42AED53380D139D95B3DF'
+      '650A73548BAF63DE766A0ABB3C77B2A881C2C92E47EDAEE692722C851482353B'
+      'A2BFE8A14CF10364A81A664BBC423001C24B8B70D0F89791C76C51A30654BE30'
+      'D192E819D6EF5218D69906245565A910F40E35855771202A106AA07032BBD1B8'
+      '19A4C116B8D2D0C81E376C085141AB532748774CDF8EEB9934B0BCB5E19B48A8'
+      '391C0CB3C5C95A634ED8AA4AE3418ACB5B9CCA4F7763E373682E6FF3D6B2B8A3'
+      '748F82EE5DEFB2FC78A5636F43172F6084C87814A1F0AB728CC702081A6439EC'
+      '90BEFFFA23631E28A4506CEBDE82BDE9BEF9A3F7B2C67915C67178F2E372532B'
+      'CA273ECEEA26619CD186B8C721C0C207EADA7DD6CDE0EB1EF57D4F7FEE6ED178'
+      '06F067AA72176FBA0A637DC5A2C898A6113F9804BEF90DAE1B710B35131C471B'
+      '28DB77F523047D8432CAAB7B40C724933C9EBE0A15C9BEBC431D67C49C100D4C'
+      '4CC5D4BECB3E42B6597F299CFC657E2A5FCB6FAB3AD6FAEC6C44198C4A475817'
+      '6A09E667F3BCC908BB67AE8584CAA73B3C6EF372FE94F82BA54FF53A5F1D36F1'
+      '510E527FADE682D19B05688C2B3E6C1F1F83D9ABFB41BD6B5BE0CD19137E2179'
+      INTO hex.
+    constants = hex.
+  ENDMETHOD.
+ENDCLASS.
+
+
 CLASS lcl_report DEFINITION.
 
   PUBLIC SECTION.
     METHODS run.
+
     CLASS-METHODS raise_error
-      IMPORTING
-        message TYPE string.
+      IMPORTING message TYPE string.
+
     CLASS-METHODS get_versions
       EXPORTING server TYPE string
                 rest   TYPE string.
+
     CLASS-METHODS check_json_parser
       RETURNING VALUE(exists) TYPE flag.
+
     CLASS-METHODS check_vscan_profile
       RETURNING VALUE(exists) TYPE abap_bool.
+
     CLASS-METHODS check_registry_certificates
-      EXPORTING
-        missing         TYPE flag
-        technical_error TYPE string.
+      EXPORTING missing         TYPE flag
+                technical_error TYPE string.
+
     CLASS-METHODS install_registry_certificates
       RETURNING VALUE(installed) TYPE flag.
+
   PRIVATE SECTION.
     TYPES: ty_package_name TYPE devclass,
            ty_package_tab  TYPE STANDARD TABLE OF ty_package_name WITH DEFAULT KEY,
@@ -332,125 +791,148 @@ CLASS lcl_report DEFINITION.
              checksum      TYPE string,
            END OF ty_registry_release,
            t_tpstdout TYPE STANDARD TABLE OF tpstdout WITH DEFAULT KEY.
+
     METHODS get_client
-      IMPORTING
-        with_base_url TYPE c DEFAULT 'X'
-        url           TYPE string OPTIONAL
+      IMPORTING with_base_url TYPE c      DEFAULT 'X'
+                url           TYPE string OPTIONAL
           PREFERRED PARAMETER url
-      RETURNING
-        VALUE(client) TYPE REF TO if_http_client.
+      RETURNING VALUE(client) TYPE REF TO if_http_client.
+
     METHODS execute_http_request
-      IMPORTING
-        client TYPE REF TO if_http_client
-      EXPORTING
-        ok     TYPE flag
-        error  TYPE string.
+      IMPORTING client TYPE REF TO if_http_client
+      EXPORTING ok     TYPE flag
+                error  TYPE string.
+
     METHODS download_release
-      IMPORTING
-        name     TYPE string
-      EXPORTING
-        file     TYPE xstring
-        checksum TYPE string
-        ok       TYPE flag.
+      IMPORTING name     TYPE string
+      EXPORTING file     TYPE xstring
+                checksum TYPE string
+                ok       TYPE flag.
+
     METHODS load_release_file
-      IMPORTING
-        filename TYPE rlgrap-filename
-      EXPORTING
-        file     TYPE xstring
-        ok       TYPE flag.
+      IMPORTING filename TYPE rlgrap-filename
+      EXPORTING file     TYPE xstring
+                ok       TYPE flag.
+
     METHODS install_component
-      IMPORTING
-        name      TYPE string
-        release   TYPE xstring
-        checksum  TYPE string OPTIONAL
-      EXPORTING
-        installed TYPE flag.
+      IMPORTING name      TYPE string
+                release   TYPE xstring
+                checksum  TYPE string OPTIONAL
+      EXPORTING installed TYPE flag.
+
     METHODS write_log
-      IMPORTING
-        iv_response TYPE string.
+      IMPORTING iv_response TYPE string.
+
+    METHODS log_missing_zip_entry
+      IMPORTING zip      TYPE REF TO cl_abap_zip
+                expected TYPE string
+                context  TYPE string
+                prefix   TYPE string OPTIONAL.
+
     METHODS run_offline
-      EXPORTING
-        ok_server TYPE flag
-        ok_rest   TYPE flag.
+      EXPORTING ok_server TYPE flag
+                ok_rest   TYPE flag.
+
     METHODS run_online
-      EXPORTING
-        ok_server TYPE flag
-        ok_rest   TYPE flag.
+      EXPORTING ok_server TYPE flag
+                ok_rest   TYPE flag.
+
     METHODS validate_installation
       RETURNING VALUE(valid) TYPE flag.
+
     METHODS confirm_installation
       RETURNING VALUE(confirmed) TYPE flag.
+
+    METHODS confirm_server_dependency
+      RETURNING VALUE(confirmed) TYPE flag.
+
     METHODS confirm_transport_overwrite
-      IMPORTING
-        transport_request TYPE trkorr
-        component_name    TYPE string
-      RETURNING
-        VALUE(confirmed)  TYPE flag.
+      IMPORTING transport_request TYPE trkorr
+                component_name    TYPE string
+      RETURNING VALUE(confirmed)  TYPE flag.
+
     METHODS handle_release
-      IMPORTING
-        name      TYPE string
-        release   TYPE xstring
-        trkorr    TYPE trkorr
-        checksum  TYPE string OPTIONAL
-      EXPORTING
-        installed TYPE flag
-        integrity TYPE string
-        manifest  TYPE xstring.
+      IMPORTING name      TYPE string
+                release   TYPE xstring
+                trkorr    TYPE trkorr
+                checksum  TYPE string OPTIONAL
+      EXPORTING installed TYPE flag
+                integrity TYPE string
+                manifest  TYPE xstring.
 
     CLASS-METHODS display_error
-      IMPORTING
-        iv_text TYPE string.
+      IMPORTING iv_text TYPE string.
+
     CLASS-METHODS get_dir_trans
       EXPORTING dir_trans TYPE pfevalue.
+
     CLASS-METHODS write_binary_file
-      IMPORTING file_path      TYPE string
-                file           TYPE xstring
-      RETURNING VALUE(written) TYPE flag.
+      IMPORTING file_path TYPE string
+                file      TYPE xstring
+      EXPORTING written   TYPE flag
+                error     TYPE string.
+
     CLASS-METHODS get_file_sys
       EXPORTING file_sys TYPE filesys.
+
     CLASS-METHODS delete_from_tms_queue
       IMPORTING trkorr TYPE trkorr
                 system TYPE tmssysnam
       EXPORTING subrc  TYPE i.
+
     CLASS-METHODS forward
       IMPORTING trkorr       TYPE trkorr
                 target       TYPE tmssysnam
                 source       TYPE tmssysnam
                 import_again TYPE flag
       EXPORTING subrc        TYPE i.
+
     CLASS-METHODS import
       IMPORTING trkorr   TYPE trkorr
                 system   TYPE tmssysnam
       EXPORTING subrc    TYPE i
                 tpstdout TYPE t_tpstdout.
+
+    CLASS-METHODS add_fm_value
+      IMPORTING name   TYPE abap_parmname
+                value  TYPE any
+      CHANGING  params TYPE abap_func_parmbind_tab.
+
+    CLASS-METHODS fm_has_parameter
+      IMPORTING funcname     TYPE rs38l_fnam
+                parameter    TYPE rs38l_par_
+      RETURNING VALUE(found) TYPE flag.
+
     CLASS-METHODS rebuild_hierarchy
-      IMPORTING
-        it_packages         TYPE ty_package_tab
-      RETURNING
-        VALUE(rt_hierarchy) TYPE ty_pkg_node_tab.
+      IMPORTING it_packages         TYPE ty_package_tab
+      RETURNING VALUE(rt_hierarchy) TYPE ty_pkg_node_tab.
+
     CLASS-METHODS get_parent
-      IMPORTING
-        iv_package       TYPE devclass
-        it_packages      TYPE ty_package_tab
-      RETURNING
-        VALUE(rv_parent) TYPE string.
+      IMPORTING iv_package       TYPE devclass
+                it_packages      TYPE ty_package_tab
+      RETURNING VALUE(rv_parent) TYPE string.
+
     CLASS-METHODS get_transport_manifest
       IMPORTING trkorr          TYPE trkorr
       RETURNING VALUE(manifest) TYPE xstring.
+
     CLASS-METHODS update_packages_table
-      IMPORTING
-        name      TYPE string
-        integrity TYPE string
-        devclass  TYPE devclass.
+      IMPORTING name      TYPE string
+                integrity TYPE string
+                devclass  TYPE devclass.
+
     CLASS-METHODS execute_post_activities
-      IMPORTING
-        manifest TYPE xstring.
+      IMPORTING manifest TYPE xstring.
+
     CLASS-METHODS activate_rest_sicf.
+
+    METHODS refresh_tms_txt
+      IMPORTING trkorr TYPE trkorr.
 
 ENDCLASS.
 
-CLASS lcl_report IMPLEMENTATION.
 
+CLASS lcl_report IMPLEMENTATION.
   METHOD raise_error.
     cl_message_helper=>set_msg_vars_for_clike( message ).
     MESSAGE ID sy-msgid TYPE 'S' NUMBER sy-msgno WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4 DISPLAY LIKE 'E'.
@@ -458,6 +940,7 @@ CLASS lcl_report IMPLEMENTATION.
 
   METHOD check_json_parser.
     DATA test TYPE REF TO object.
+
     TRY.
         CREATE OBJECT test TYPE ('/UI2/CL_JSON').
         exists = 'X'.
@@ -469,10 +952,12 @@ CLASS lcl_report IMPLEMENTATION.
   METHOD check_vscan_profile.
     DATA: lo_intf   TYPE REF TO cl_abap_intfdescr,
           ls_method TYPE abap_methdescr.
+
     lo_intf ?= cl_abap_typedescr=>describe_by_name( 'IF_HTTP_RESPONSE' ).
     READ TABLE lo_intf->methods WITH KEY name = 'GET_DATA' INTO ls_method.
     IF sy-subrc EQ 0.
-      READ TABLE ls_method-parameters WITH KEY name = 'VIRUS_SCAN_PROFILE' parm_kind = cl_abap_objectdescr=>importing TRANSPORTING NO FIELDS.
+      READ TABLE ls_method-parameters WITH KEY name      = 'VIRUS_SCAN_PROFILE'
+                                               parm_kind = cl_abap_objectdescr=>importing TRANSPORTING NO FIELDS.
       IF sy-subrc EQ 0.
         exists = 'X'.
       ELSE.
@@ -484,6 +969,7 @@ CLASS lcl_report IMPLEMENTATION.
   METHOD get_versions.
     FIELD-SYMBOLS: <trm_server_version>  TYPE string,
                    <fs_trm_rest_version> TYPE string.
+
     ASSIGN ('/ATRM/IF_SERVER')=>('VERSION') TO <trm_server_version>.
     IF <trm_server_version> IS ASSIGNED.
       server = <trm_server_version>.
@@ -499,49 +985,37 @@ CLASS lcl_report IMPLEMENTATION.
           code   TYPE i,
           reason TYPE string.
 
-    CLEAR: missing, technical_error.
+    CLEAR: missing,
+           technical_error.
 
     CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-      EXPORTING
-        text = 'Reaching registry'.
+      EXPORTING text = 'Reaching registry'.
 
-    cl_http_client=>create_by_url(
-      EXPORTING
-        url                = base_url
-        ssl_id             = p_id
-      IMPORTING
-        client             = client
-      EXCEPTIONS
-        argument_not_found = 1
-        plugin_not_active  = 2
-        internal_error     = 3
-        OTHERS             = 4 ).
+    cl_http_client=>create_by_url( EXPORTING  url                = base_url
+                                              ssl_id             = p_id
+                                   IMPORTING  client             = client
+                                   EXCEPTIONS argument_not_found = 1
+                                              plugin_not_active  = 2
+                                              internal_error     = 3
+                                              OTHERS             = 4 ).
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
 
     client->request->set_version( if_http_request=>co_protocol_version_1_1 ).
-    client->send(
-      EXPORTING
-        timeout                    = 3
-      EXCEPTIONS
-        http_communication_failure = 1
-        http_invalid_state         = 2
-        http_processing_failed     = 3
-        OTHERS                     = 4 ).
+    client->send( EXPORTING  timeout                    = 3
+                  EXCEPTIONS http_communication_failure = 1
+                             http_invalid_state         = 2
+                             http_processing_failed     = 3
+                             OTHERS                     = 4 ).
     IF sy-subrc = 0.
-      client->receive(
-        EXCEPTIONS
-          http_communication_failure = 1
-          http_invalid_state         = 2
-          http_processing_failed     = 3
-          OTHERS                     = 4 ).
+      client->receive( EXCEPTIONS http_communication_failure = 1
+                                  http_invalid_state         = 2
+                                  http_processing_failed     = 3
+                                  OTHERS                     = 4 ).
     ENDIF.
-    client->get_last_error(
-        IMPORTING
-          code           = code
-          message        = reason
-      ).
+    client->get_last_error( IMPORTING code    = code
+                                      message = reason ).
     IF code = 421.
       missing = 'X'.
       CONCATENATE '@0A@ HTTP 421' reason INTO technical_error SEPARATED BY space.
@@ -555,8 +1029,6 @@ CLASS lcl_report IMPLEMENTATION.
     DATA: encoded_certificates TYPE STANDARD TABLE OF string WITH DEFAULT KEY,
           encoded_certificate  TYPE string,
           certificate          TYPE xstring,
-          certificate_object   TYPE REF TO cl_abap_x509_certificate,
-          certificate_error    TYPE REF TO cx_abap_x509_certificate,
           install_error        TYPE string.
 
 * BEGIN AUTO-GENERATED REGISTRY CERTIFICATES
@@ -658,19 +1130,21 @@ CLASS lcl_report IMPLEMENTATION.
 * END AUTO-GENERATED REGISTRY CERTIFICATES
 
     LOOP AT encoded_certificates INTO encoded_certificate.
-      TRY.
-          CREATE OBJECT certificate_object
-            EXPORTING
-              if_certificate = encoded_certificate.
-          certificate = certificate_object->get_certificate( ).
-        CATCH cx_abap_x509_certificate INTO certificate_error.
-          MESSAGE certificate_error TYPE 'I' DISPLAY LIKE 'E'.
-          RETURN.
-      ENDTRY.
+      " CL_ABAP_X509_CERTIFICATE doesn't exist on older releases (e.g. 7.0):
+      " the certificates are base64 DER, so decoding them is all that's needed
+      CLEAR certificate.
+      CALL FUNCTION 'SSFC_BASE64_DECODE'
+        EXPORTING  b64data = encoded_certificate
+        IMPORTING  bindata = certificate
+        EXCEPTIONS OTHERS  = 1.
+      IF sy-subrc <> 0 OR certificate IS INITIAL.
+        install_error = 'Registry certificate could not be decoded'.
+        MESSAGE install_error TYPE 'I' DISPLAY LIKE 'E'.
+        RETURN.
+      ENDIF.
 
-      install_error = lcl_strust=>add_certificate(
-        application = p_id
-        certificate = certificate ).
+      install_error = lcl_strust=>add_certificate( application = p_id
+                                                   certificate = certificate ).
       IF install_error IS NOT INITIAL.
         MESSAGE install_error TYPE 'I' DISPLAY LIKE 'E'.
         RETURN.
@@ -682,25 +1156,22 @@ CLASS lcl_report IMPLEMENTATION.
 
   METHOD get_client.
     DATA client_url TYPE string.
+
     IF with_base_url EQ 'X'.
       client_url = base_url.
     ENDIF.
     IF url IS NOT INITIAL.
       CONCATENATE client_url url INTO client_url.
     ENDIF.
-    cl_http_client=>create_by_url(
-      EXPORTING
-        url                 = client_url
-        ssl_id              = p_id
-        proxy_host          = p_proxy
-        proxy_service       = p_pport
-      IMPORTING
-        client              = client
-      EXCEPTIONS
-        argument_not_found  = 1
-        plugin_not_active   = 2
-        internal_error      = 3
-        OTHERS              = 4 ).
+    cl_http_client=>create_by_url( EXPORTING  url                = client_url
+                                              ssl_id             = p_id
+                                              proxy_host         = p_proxy
+                                              proxy_service      = p_pport
+                                   IMPORTING  client             = client
+                                   EXCEPTIONS argument_not_found = 1
+                                              plugin_not_active  = 2
+                                              internal_error     = 3
+                                              OTHERS             = 4 ).
 
     IF sy-subrc <> 0.
       display_error( 'Error in HTTP Client Create' ).
@@ -708,10 +1179,9 @@ CLASS lcl_report IMPLEMENTATION.
     ENDIF.
 
     IF p_puser IS NOT INITIAL.
-      client->authenticate(
-        proxy_authentication = abap_true
-        username             = p_puser
-        password             = p_ppwd ).
+      client->authenticate( proxy_authentication = abap_true
+                            username             = p_puser
+                            password             = p_ppwd ).
     ENDIF.
 
     client->request->set_version( if_http_request=>co_protocol_version_1_1 ).
@@ -722,24 +1192,21 @@ CLASS lcl_report IMPLEMENTATION.
           code_text TYPE c LENGTH 3,
           reason    TYPE string.
 
-    CLEAR: ok, error.
+    CLEAR: ok,
+           error.
     IF client IS NOT BOUND.
       error = 'HTTP client could not be created'.
       RETURN.
     ENDIF.
-    client->send(
-      EXCEPTIONS
-        http_communication_failure = 1
-        http_invalid_state         = 2
-        http_processing_failed     = 3
-        OTHERS                     = 4 ).
+    client->send( EXCEPTIONS http_communication_failure = 1
+                             http_invalid_state         = 2
+                             http_processing_failed     = 3
+                             OTHERS                     = 4 ).
     IF sy-subrc = 0.
-      client->receive(
-        EXCEPTIONS
-          http_communication_failure = 1
-          http_invalid_state         = 2
-          http_processing_failed     = 3
-          OTHERS                     = 4 ).
+      client->receive( EXCEPTIONS http_communication_failure = 1
+                                  http_invalid_state         = 2
+                                  http_processing_failed     = 3
+                                  OTHERS                     = 4 ).
     ENDIF.
     IF sy-subrc <> 0.
       client->get_last_error( IMPORTING message = error ).
@@ -749,10 +1216,8 @@ CLASS lcl_report IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    client->response->get_status(
-      IMPORTING
-        code   = code
-        reason = reason ).
+    client->response->get_status( IMPORTING code   = code
+                                            reason = reason ).
     IF code < 200 OR code >= 300.
       WRITE code TO code_text LEFT-JUSTIFIED.
       CONCATENATE 'HTTP' code_text reason INTO error SEPARATED BY space.
@@ -770,7 +1235,9 @@ CLASS lcl_report IMPLEMENTATION.
           response    TYPE string,
           vscan_check TYPE c.
 
-    CLEAR: file, checksum, ok.
+    CLEAR: file,
+           checksum,
+           ok.
     IF p_vscan = 'X'.
       vscan_check = 'A'.
     ELSE.
@@ -783,9 +1250,9 @@ CLASS lcl_report IMPLEMENTATION.
       RETURN.
     ENDIF.
     client->request->set_method( if_http_request=>co_request_method_get ).
-    execute_http_request(
-      EXPORTING client = client
-      IMPORTING ok = request_ok error = error ).
+    execute_http_request( EXPORTING client = client
+                          IMPORTING ok     = request_ok
+                                    error  = error ).
     IF request_ok <> 'X'.
       display_error( error ).
       write_log( error ).
@@ -797,10 +1264,8 @@ CLASS lcl_report IMPLEMENTATION.
 
     TRY.
         CALL METHOD ('/UI2/CL_JSON')=>deserialize
-          EXPORTING
-            json = response
-          CHANGING
-            data = release.
+          EXPORTING json = response
+          CHANGING  data = release.
       CATCH cx_sy_dyn_call_error.
         display_error( 'Invalid response from TRM Registry.' ).
         write_log( response ).
@@ -812,19 +1277,17 @@ CLASS lcl_report IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    client = get_client(
-      with_base_url = ' '
-      url           = release-download_link ).
+    client = get_client( with_base_url = ' '
+                         url           = release-download_link ).
     IF client IS NOT BOUND.
       RETURN.
     ENDIF.
     client->request->set_method( if_http_request=>co_request_method_get ).
-    client->request->set_header_field(
-      name  = 'Accept'
-      value = 'application/octet-stream' ).
-    execute_http_request(
-      EXPORTING client = client
-      IMPORTING ok = request_ok error = error ).
+    client->request->set_header_field( name  = 'Accept'
+                                       value = 'application/octet-stream' ).
+    execute_http_request( EXPORTING client = client
+                          IMPORTING ok     = request_ok
+                                    error  = error ).
     IF request_ok <> 'X'.
       display_error( error ).
       write_log( error ).
@@ -834,14 +1297,19 @@ CLASS lcl_report IMPLEMENTATION.
 
     TRY.
         CALL METHOD client->response->('GET_DATA')
-          EXPORTING
-            virus_scan_profile = p_vscanp
-            vscan_scan_always  = vscan_check
-          RECEIVING
-            data               = file.
+          EXPORTING virus_scan_profile = p_vscanp
+                    vscan_scan_always  = vscan_check
+          RECEIVING data               = file.
       CATCH cx_sy_dyn_call_error.
-        file = client->response->get_data(
-          vscan_scan_always = vscan_check ).
+        " older releases: GET_DATA has no VIRUS_SCAN_PROFILE parameter
+        TRY.
+            CALL METHOD client->response->('GET_DATA')
+              EXPORTING vscan_scan_always = vscan_check
+              RECEIVING data              = file.
+          CATCH cx_sy_dyn_call_error.
+            " even older releases: no virus scan parameters at all
+            file = client->response->get_data( ).
+        ENDTRY.
     ENDTRY.
     client->close( ).
     IF file IS INITIAL.
@@ -858,34 +1326,31 @@ CLASS lcl_report IMPLEMENTATION.
           binary_data     TYPE STANDARD TABLE OF x255,
           file_length     TYPE i.
 
-    CLEAR: file, ok.
+    CLEAR: file,
+           ok.
     filename_string = filename.
     CALL FUNCTION 'GUI_UPLOAD'
-      EXPORTING
-        filename                = filename_string
-        filetype                = 'BIN'
-      IMPORTING
-        filelength              = file_length
-      TABLES
-        data_tab                = binary_data
-      EXCEPTIONS
-        file_open_error         = 1
-        file_read_error         = 2
-        no_batch                = 3
-        gui_refuse_filetransfer = 4
-        invalid_type            = 5
-        no_authority            = 6
-        unknown_error           = 7
-        bad_data_format         = 8
-        header_not_allowed      = 9
-        separator_not_allowed   = 10
-        header_too_long         = 11
-        unknown_dp_error        = 12
-        access_denied           = 13
-        dp_out_of_memory        = 14
-        disk_full               = 15
-        dp_timeout              = 16
-        OTHERS                  = 17.
+      EXPORTING  filename                = filename_string
+                 filetype                = 'BIN'
+      IMPORTING  filelength              = file_length
+      TABLES     data_tab                = binary_data
+      EXCEPTIONS file_open_error         = 1
+                 file_read_error         = 2
+                 no_batch                = 3
+                 gui_refuse_filetransfer = 4
+                 invalid_type            = 5
+                 no_authority            = 6
+                 unknown_error           = 7
+                 bad_data_format         = 8
+                 header_not_allowed      = 9
+                 separator_not_allowed   = 10
+                 header_too_long         = 11
+                 unknown_dp_error        = 12
+                 access_denied           = 13
+                 dp_out_of_memory        = 14
+                 disk_full               = 15
+                 dp_timeout              = 16
+                 OTHERS                  = 17.
     IF sy-subrc <> 0.
       write_log( 'Error during binary upload.' ).
       raise_error( 'Error during binary upload.' ).
@@ -897,15 +1362,11 @@ CLASS lcl_report IMPLEMENTATION.
     ENDIF.
 
     CALL FUNCTION 'SCMS_BINARY_TO_XSTRING'
-      EXPORTING
-        input_length = file_length
-      IMPORTING
-        buffer       = file
-      TABLES
-        binary_tab   = binary_data
-      EXCEPTIONS
-        failed       = 1
-        OTHERS       = 2.
+      EXPORTING  input_length = file_length
+      IMPORTING  buffer       = file
+      TABLES     binary_tab   = binary_data
+      EXCEPTIONS failed       = 1
+                 OTHERS       = 2.
     IF sy-subrc <> 0 OR file IS INITIAL.
       write_log( 'Error converting binary table.' ).
       raise_error( 'Error converting binary table.' ).
@@ -936,29 +1397,25 @@ CLASS lcl_report IMPLEMENTATION.
     CONCATENATE 'Starting installation of' name '...' INTO integrity SEPARATED BY space.
     write_log( integrity ).
     CLEAR integrity.
-    handle_release(
-      EXPORTING
-        name      = name
-        release   = release
-        trkorr    = trkorr
-        checksum  = checksum
-      IMPORTING
-        installed = installed
-        integrity = integrity
-        manifest  = manifest ).
+    handle_release( EXPORTING name      = name
+                              release   = release
+                              trkorr    = trkorr
+                              checksum  = checksum
+                    IMPORTING installed = installed
+                              integrity = integrity
+                              manifest  = manifest ).
     IF installed <> 'X'.
       RETURN.
     ENDIF.
 
-    update_packages_table(
-      name      = name
-      integrity = integrity
-      devclass  = devclass ).
+    update_packages_table( name      = name
+                           integrity = integrity
+                           devclass  = devclass ).
     IF name = 'trm-rest'.
       activate_rest_sicf( ).
     ENDIF.
-    execute_post_activities(
-      manifest = manifest ).
+    execute_post_activities( manifest = manifest ).
+    refresh_tms_txt( trkorr ).
   ENDMETHOD.
 
   METHOD validate_installation.
@@ -1001,20 +1458,52 @@ CLASS lcl_report IMPLEMENTATION.
       source = 'loaded from the selected files'.
     ENDIF.
     CONCATENATE question 'will be' source 'and imported. Do you want to proceed?'
-      INTO question SEPARATED BY space.
+                INTO question SEPARATED BY space.
+
+    CALL FUNCTION 'POPUP_TO_CONFIRM'
+      EXPORTING text_question         = question
+                text_button_1         = 'Continue'
+                icon_button_1         = '@0V@'
+                text_button_2         = 'Cancel'
+                icon_button_2         = '@0W@'
+                display_cancel_button = ' '
+      IMPORTING answer                = answer.
+    IF answer = '1'.
+      confirmed = 'X'.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD confirm_server_dependency.
+    DATA: answer         TYPE c,
+          server_version TYPE string,
+          rest_version   TYPE string.
+
+    confirmed = 'X'.
+    IF p_rest <> 'X' OR p_srv = 'X'.
+      RETURN.
+    ENDIF.
+
+    CALL METHOD get_versions
+      IMPORTING server = server_version
+                rest   = rest_version.
+    IF server_version IS NOT INITIAL.
+      RETURN.
+    ENDIF.
 
     CALL FUNCTION 'POPUP_TO_CONFIRM'
       EXPORTING
-        text_question         = question
+        titlebar              = 'Warning'
+        text_question         = 'trm-server is not installed, and it is a dependency of trm-rest: without it, trm-rest will not work properly. Do you want to continue?'
         text_button_1         = 'Continue'
         icon_button_1         = '@0V@'
         text_button_2         = 'Cancel'
         icon_button_2         = '@0W@'
+        default_button        = '2'
         display_cancel_button = ' '
       IMPORTING
         answer                = answer.
-    IF answer = '1'.
-      confirmed = 'X'.
+    IF answer <> '1'.
+      CLEAR confirmed.
     ENDIF.
   ENDMETHOD.
 
@@ -1024,7 +1513,8 @@ CLASS lcl_report IMPLEMENTATION.
           question         TYPE string.
 
     confirmed = 'X'.
-    SELECT SINGLE trkorr FROM e070 INTO existing_request
+    SELECT SINGLE trkorr FROM e070
+      INTO existing_request
       WHERE trkorr = transport_request.
     IF sy-subrc <> 0.
       RETURN.
@@ -1033,15 +1523,13 @@ CLASS lcl_report IMPLEMENTATION.
     CONCATENATE 'Transport' transport_request '(' component_name 'transport number) already exists in'
       sy-sysid 'Do you want to overwrite?' INTO question SEPARATED BY space.
     CALL FUNCTION 'POPUP_TO_CONFIRM'
-      EXPORTING
-        text_question         = question
-        text_button_1         = 'Continue'
-        icon_button_1         = '@0V@'
-        text_button_2         = 'Cancel'
-        icon_button_2         = '@0W@'
-        display_cancel_button = ' '
-      IMPORTING
-        answer                = answer.
+      EXPORTING text_question         = question
+                text_button_1         = 'Continue'
+                icon_button_1         = '@0V@'
+                text_button_2         = 'Cancel'
+                icon_button_2         = '@0W@'
+                display_cancel_button = ' '
+      IMPORTING answer                = answer.
     IF answer <> '1'.
       CLEAR confirmed.
     ENDIF.
@@ -1058,18 +1546,20 @@ CLASS lcl_report IMPLEMENTATION.
     IF validate_installation( ) <> 'X'.
       RETURN.
     ENDIF.
+    IF confirm_server_dependency( ) <> 'X'.
+      write_log( 'Installation cancelled by user.' ).
+      RETURN.
+    ENDIF.
     IF p_srv = 'X'.
-      IF confirm_transport_overwrite(
-           transport_request = server_trkorr
-           component_name    = 'trm-server' ) <> 'X'.
+      IF confirm_transport_overwrite( transport_request = server_trkorr
+                                      component_name    = 'trm-server' ) <> 'X'.
         write_log( 'Installation cancelled by user.' ).
         RETURN.
       ENDIF.
     ENDIF.
     IF p_rest = 'X'.
-      IF confirm_transport_overwrite(
-           transport_request = rest_trkorr
-           component_name    = 'trm-rest' ) <> 'X'.
+      IF confirm_transport_overwrite( transport_request = rest_trkorr
+                                      component_name    = 'trm-rest' ) <> 'X'.
         write_log( 'Installation cancelled by user.' ).
         RETURN.
       ENDIF.
@@ -1080,19 +1570,14 @@ CLASS lcl_report IMPLEMENTATION.
     ENDIF.
 
     IF psel-activetab = 'TAB1'.
-      run_online(
-        IMPORTING
-          ok_server = ok_server
-          ok_rest   = ok_rest
-      ).
+      run_online( IMPORTING ok_server = ok_server
+                            ok_rest   = ok_rest ).
     ELSEIF psel-activetab = 'TAB2'.
-      run_offline(
-        IMPORTING
-          ok_server = ok_server
-          ok_rest   = ok_rest
-      ).
+      run_offline( IMPORTING ok_server = ok_server
+                             ok_rest   = ok_rest ).
     ENDIF.
-    get_versions( IMPORTING server = server_version rest = rest_version ).
+    get_versions( IMPORTING server = server_version
+                            rest   = rest_version ).
     IF ok_server EQ 'X' OR ok_rest EQ 'X'.
       install_versions = 'Successfully installed'.
       IF p_srv EQ 'X' AND ok_server EQ 'X'.
@@ -1108,10 +1593,43 @@ CLASS lcl_report IMPLEMENTATION.
 
   METHOD display_error.
     CALL FUNCTION 'POPUP_TO_INFORM'
-      EXPORTING
-        titel = 'Error'
-        txt1  = iv_text
-        txt2  = ''.
+      EXPORTING titel = 'Error'
+                txt1  = iv_text
+                txt2  = ''.
+  ENDMETHOD.
+
+  METHOD log_missing_zip_entry.
+    DATA: file     TYPE cl_abap_zip=>t_file,
+          log_text TYPE string,
+          size     TYPE string,
+          found    TYPE flag,
+          pattern  TYPE string.
+
+    CONCATENATE prefix '*' INTO pattern.
+    CONCATENATE 'Expected entry' expected 'in' context 'but it was not found.'
+                INTO log_text SEPARATED BY space.
+    write_log( log_text ).
+    IF prefix IS INITIAL.
+      write_log( 'Entries found:' ).
+    ELSE.
+      CONCATENATE 'Entries found in' prefix INTO log_text SEPARATED BY space.
+      CONCATENATE log_text ':' INTO log_text.
+      write_log( log_text ).
+    ENDIF.
+    LOOP AT zip->files INTO file.
+      IF prefix IS NOT INITIAL AND file-name NP pattern.
+        CONTINUE.
+      ENDIF.
+      found = 'X'.
+      size = file-size.
+      CONDENSE size.
+      CONCATENATE '  -' file-name '(' INTO log_text SEPARATED BY space.
+      CONCATENATE log_text size ' bytes)' INTO log_text.
+      write_log( log_text ).
+    ENDLOOP.
+    IF found IS INITIAL.
+      write_log( '  (none)' ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD write_log.
@@ -1132,37 +1650,40 @@ CLASS lcl_report IMPLEMENTATION.
           file_ok TYPE flag.
 
     IF p_srv EQ 'X'.
-      load_release_file(
-        EXPORTING filename = p_lserv
-        IMPORTING file = file ok = file_ok ).
+      load_release_file( EXPORTING filename = p_lserv
+                         IMPORTING file     = file
+                                   ok       = file_ok ).
       IF file_ok <> 'X'.
         RETURN.
       ENDIF.
-      install_component(
-        EXPORTING name = 'trm-server' release = file
-        IMPORTING installed = ok_server ).
+      install_component( EXPORTING name      = 'trm-server'
+                                   release   = file
+                         IMPORTING installed = ok_server ).
       IF ok_server <> 'X'.
         RETURN.
       ENDIF.
     ENDIF.
 
     IF p_rest EQ 'X'.
-      CLEAR: file, file_ok.
-      load_release_file(
-        EXPORTING filename = p_lrest
-        IMPORTING file = file ok = file_ok ).
+      CLEAR: file,
+             file_ok.
+      load_release_file( EXPORTING filename = p_lrest
+                         IMPORTING file     = file
+                                   ok       = file_ok ).
       IF file_ok <> 'X'.
         RETURN.
       ENDIF.
-      install_component(
-        EXPORTING name = 'trm-rest' release = file
-        IMPORTING installed = ok_rest ).
+      install_component( EXPORTING name      = 'trm-rest'
+                                   release   = file
+                         IMPORTING installed = ok_rest ).
     ENDIF.
   ENDMETHOD.
 
   METHOD run_online.
     DATA:
       code        TYPE i,
+      code_text   TYPE string,
+      log_text    TYPE string,
       request_ok  TYPE flag,
       download_ok TYPE flag,
       client      TYPE REF TO if_http_client,
@@ -1172,13 +1693,12 @@ CLASS lcl_report IMPLEMENTATION.
       checksum    TYPE string.
 
     CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-      EXPORTING
-        text = 'Reaching registry'.
+      EXPORTING text = 'Reaching registry'.
 
     client = get_client( ).
-    execute_http_request(
-      EXPORTING client = client
-      IMPORTING ok = request_ok error = response ).
+    execute_http_request( EXPORTING client = client
+                          IMPORTING ok     = request_ok
+                                    error  = response ).
     IF request_ok <> 'X'.
       display_error( response ).
       write_log( response ).
@@ -1189,12 +1709,12 @@ CLASS lcl_report IMPLEMENTATION.
       RETURN.
     ENDIF.
 * if SSL Handshake fails, make sure to also check https://launchpad.support.sap.com/#/notes/510007
-    client->response->get_status(
-      IMPORTING
-        code   = code
-        reason = reason ).
+    client->response->get_status( IMPORTING code   = code
+                                            reason = reason ).
     IF code <> 200.
-      write_log( 'TRM Registry is unreachable! Code ' && code ).
+      code_text = code.
+      CONCATENATE 'TRM Registry is unreachable! Code' code_text INTO log_text SEPARATED BY space.
+      write_log( log_text ).
       display_error( 'TRM Registry is unreachable!' ).
       client->close( ).
       RETURN.
@@ -1209,18 +1729,19 @@ CLASS lcl_report IMPLEMENTATION.
       write_log( 'Downloading trm-server latest release from TRM Registry...' ).
 
       CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-        EXPORTING
-          text = 'Downloading trm-server latest release'.
+        EXPORTING text = 'Downloading trm-server latest release'.
 
-      download_release(
-        EXPORTING name = 'trm-server'
-        IMPORTING file = file checksum = checksum ok = download_ok ).
+      download_release( EXPORTING name     = 'trm-server'
+                        IMPORTING file     = file
+                                  checksum = checksum
+                                  ok       = download_ok ).
       IF download_ok <> 'X'.
         RETURN.
       ENDIF.
-      install_component(
-        EXPORTING name = 'trm-server' release = file checksum = checksum
-        IMPORTING installed = ok_server ).
+      install_component( EXPORTING name      = 'trm-server'
+                                   release   = file
+                                   checksum  = checksum
+                         IMPORTING installed = ok_server ).
       IF ok_server <> 'X'.
         RETURN.
       ENDIF.
@@ -1232,103 +1753,115 @@ CLASS lcl_report IMPLEMENTATION.
       write_log( 'Downloading trm-rest latest release from TRM Registry...' ).
 
       CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-        EXPORTING
-          text = 'Downloading trm-rest latest release'.
+        EXPORTING text = 'Downloading trm-rest latest release'.
 
-      CLEAR: file, checksum, download_ok.
-      download_release(
-        EXPORTING name = 'trm-rest'
-        IMPORTING file = file checksum = checksum ok = download_ok ).
+      CLEAR: file,
+             checksum,
+             download_ok.
+      download_release( EXPORTING name     = 'trm-rest'
+                        IMPORTING file     = file
+                                  checksum = checksum
+                                  ok       = download_ok ).
       IF download_ok <> 'X'.
         RETURN.
       ENDIF.
-      install_component(
-        EXPORTING name = 'trm-rest' release = file checksum = checksum
-        IMPORTING installed = ok_rest ).
+      install_component( EXPORTING name      = 'trm-rest'
+                                   release   = file
+                                   checksum  = checksum
+                         IMPORTING installed = ok_rest ).
     ENDIF.
   ENDMETHOD.
 
   METHOD get_dir_trans.
     DATA lv_param_name TYPE pfeparname.
+
     lv_param_name = 'DIR_TRANS'.
     CALL FUNCTION 'SXPG_PROFILE_PARAMETER_GET'
-      EXPORTING
-        parameter_name  = lv_param_name
-      IMPORTING
-        parameter_value = dir_trans
-      EXCEPTIONS
-        OTHERS          = 1.
+      EXPORTING  parameter_name  = lv_param_name
+      IMPORTING  parameter_value = dir_trans
+      EXCEPTIONS OTHERS          = 1.
   ENDMETHOD.
+
   METHOD write_binary_file.
-    OPEN DATASET file_path FOR OUTPUT IN BINARY MODE.
-    IF sy-subrc <> 0.
-      RETURN.
-    ENDIF.
-    TRANSFER file TO file_path.
-    IF sy-subrc = 0.
-      written = 'X'.
-    ENDIF.
-    CLOSE DATASET file_path.
+    DATA: os_message TYPE c LENGTH 255,
+          exception  TYPE REF TO cx_root.
+
+    CLEAR: written,
+           error.
+    TRY.
+        OPEN DATASET file_path FOR OUTPUT IN BINARY MODE MESSAGE os_message.
+        IF sy-subrc <> 0.
+          " os_message holds the operating system error (e.g. path not found, access denied)
+          error = os_message.
+          IF error IS INITIAL.
+            error = 'OPEN DATASET failed (no operating system message)'.
+          ENDIF.
+          RETURN.
+        ENDIF.
+        TRANSFER file TO file_path.
+        written = 'X'.
+        CLOSE DATASET file_path.
+      CATCH cx_root INTO exception.
+        " e.g. CX_SY_FILE_AUTHORITY (missing S_DATASET), CX_SY_FILE_OPEN, CX_SY_FILE_IO
+        error = exception->get_text( ).
+        CLEAR written.
+        CLOSE DATASET file_path.
+    ENDTRY.
   ENDMETHOD.
+
   METHOD get_file_sys.
     SELECT SINGLE filesys INTO file_sys FROM opsystem WHERE opsys = sy-opsys.
   ENDMETHOD.
+
   METHOD delete_from_tms_queue.
-    DATA: ls_tmsbuffer    TYPE tmsbuffer,
-          lt_tp_maintains TYPE stms_tp_maintains,
-          ls_tp_maintains LIKE LINE OF lt_tp_maintains,
-          ls_tpstdout     TYPE tpstdout,
-          ls_exception    TYPE stmscalert.
+    " STMS_TP_MAINTAINS / ET_TP_MAINTAINS don't exist on older releases (e.g. 7.0):
+    " for a single request TT_STDOUT holds the same tp output
+    DATA: ls_tmsbuffer TYPE tmsbuffer,
+          lt_tpstdout  TYPE t_tpstdout,
+          ls_tpstdout  TYPE tpstdout,
+          ls_exception TYPE stmscalert.
 
     SELECT SINGLE * FROM tmsbuffer INTO ls_tmsbuffer WHERE sysnam EQ system AND trkorr EQ trkorr.
     CHECK sy-subrc EQ 0.
 
     CALL FUNCTION 'TMS_MGR_MAINTAIN_TR_QUEUE'
-      EXPORTING
-        iv_command                 = 'DELFROMBUFFER'
-        iv_system                  = ls_tmsbuffer-sysnam
-        iv_domain                  = ls_tmsbuffer-domnam
-        iv_request                 = ls_tmsbuffer-trkorr
-        iv_tarcli                  = ls_tmsbuffer-tarcli
-        iv_monitor                 = ' '
-        iv_verbose                 = ' '
-      IMPORTING
-        et_tp_maintains            = lt_tp_maintains
-        es_exception               = ls_exception
-      EXCEPTIONS
-        read_config_failed         = 1
-        table_of_requests_is_empty = 2
-        OTHERS                     = 3.
+      EXPORTING  iv_command                 = 'DELFROMBUFFER'
+                 iv_system                  = ls_tmsbuffer-sysnam
+                 iv_domain                  = ls_tmsbuffer-domnam
+                 iv_request                 = ls_tmsbuffer-trkorr
+                 iv_tarcli                  = ls_tmsbuffer-tarcli
+                 iv_monitor                 = ' '
+                 iv_verbose                 = ' '
+      IMPORTING  es_exception               = ls_exception
+      TABLES     tt_stdout                  = lt_tpstdout
+      EXCEPTIONS read_config_failed         = 1
+                 table_of_requests_is_empty = 2
+                 OTHERS                     = 3.
 
     IF sy-subrc <> 0 OR ( ls_exception-error <> 'OK' AND ls_exception-error <> space ).
-      IF lt_tp_maintains[] IS NOT INITIAL.
-        READ TABLE lt_tp_maintains INTO ls_tp_maintains INDEX 1.
-        LOOP AT ls_tp_maintains-tp_stdout INTO ls_tpstdout.
-          WRITE: /, ls_tpstdout-line.
-        ENDLOOP.
-      ENDIF.
+      LOOP AT lt_tpstdout INTO ls_tpstdout.
+        WRITE: /, ls_tpstdout-line.
+      ENDLOOP.
       subrc = 1.
     ELSE.
       subrc = 0.
     ENDIF.
   ENDMETHOD.
+
   METHOD forward.
     DATA: lt_stdout    TYPE STANDARD TABLE OF tpstdout,
           ls_stdout    LIKE LINE OF lt_stdout,
           ls_exception TYPE stmscalert.
+
     CALL FUNCTION 'TMS_MGR_FORWARD_TR_REQUEST'
-      EXPORTING
-        iv_request      = trkorr
-        iv_target       = target
-        iv_source       = source
-        iv_import_again = import_again
-        iv_monitor      = space
-      IMPORTING
-        es_exception    = ls_exception
-      TABLES
-        tt_stdout       = lt_stdout
-      EXCEPTIONS
-        OTHERS          = 1.
+      EXPORTING  iv_request      = trkorr
+                 iv_target       = target
+                 iv_source       = source
+                 iv_import_again = import_again
+                 iv_monitor      = space
+      IMPORTING  es_exception    = ls_exception
+      TABLES     tt_stdout       = lt_stdout
+      EXCEPTIONS OTHERS          = 1.
     IF sy-subrc <> 0.
       subrc = 1.
     ELSEIF ls_exception-msgty EQ 'E' OR ls_exception-msgty EQ 'A'.
@@ -1340,40 +1873,143 @@ CLASS lcl_report IMPLEMENTATION.
       subrc = 0.
     ENDIF.
   ENDMETHOD.
+
+  METHOD add_fm_value.
+    " Bind a by-value input of a dynamic function call (copied, so literals are safe)
+    CONSTANTS lc_kind_exporting TYPE i VALUE 10. " = abap_func_exporting
+    DATA ls_param TYPE abap_func_parmbind.
+    FIELD-SYMBOLS <value> TYPE any.
+
+    ls_param-name = name.
+    ls_param-kind = lc_kind_exporting.
+    CREATE DATA ls_param-value LIKE value.
+    ASSIGN ls_param-value->* TO <value>.
+    <value> = value.
+    INSERT ls_param INTO TABLE params.
+  ENDMETHOD.
+
+  METHOD fm_has_parameter.
+    DATA lv_parameter TYPE fupararef-parameter.
+
+    SELECT SINGLE parameter FROM fupararef
+      INTO lv_parameter
+      WHERE funcname  = funcname
+        AND r3state   = 'A'
+        AND parameter = parameter.
+    IF sy-subrc = 0.
+      found = 'X'.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD import.
-    DATA: msgid   TYPE sy-msgid,
-          msgno   TYPE sy-msgno,
-          msgty   TYPE sy-msgty,
-          msgv1   TYPE sy-msgv1,
-          msgv2   TYPE sy-msgv2,
-          msgv3   TYPE sy-msgv3,
-          msgv4   TYPE sy-msgv4,
-          imports TYPE stms_tp_imports,
-          import  LIKE LINE OF imports.
+    DATA: msgid     TYPE sy-msgid,
+          msgno     TYPE sy-msgno,
+          msgty     TYPE sy-msgty,
+          msgv1     TYPE sy-msgv1,
+          msgv2     TYPE sy-msgv2,
+          msgv3     TYPE sy-msgv3,
+          msgv4     TYPE sy-msgv4,
+          exception TYPE stmscalert,
+          lt_params TYPE abap_func_parmbind_tab,
+          ls_param  TYPE abap_func_parmbind,
+          lt_excps  TYPE abap_func_excpbind_tab,
+          ls_excp   TYPE abap_func_excpbind.
+    CONSTANTS: lc_kind_importing TYPE i VALUE 20, " = abap_func_importing
+               lc_kind_tables    TYPE i VALUE 30. " = abap_func_tables
+
+    " ES_EXCEPTION and TT_STDOUT are used instead of ET_TP_IMPORTS: for a single
+    " request they hold the same alert and tp output, and are present on every release
+    CLEAR tpstdout.
+    " Parameters are bound dynamically because the signature differs by release:
+    " IV_IGNORE_CVERS does not exist on 7.00, and a static call passing it dumps
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_SYSTEM'
+                value  = system
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_REQUEST'
+                value  = trkorr
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_CLIENT'
+                value  = sy-mandt
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_CTC_ACTIVE'
+                value  = ' '
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_OVERTAKE'
+                value  = ' '
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_IMPORT_AGAIN'
+                value  = 'X'
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_IGNORE_ORIGINALITY'
+                value  = 'X'
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_IGNORE_REPAIRS'
+                value  = ' '
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_IGNORE_TRANSTYPE'
+                value  = 'X'
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_IGNORE_TABLETYPE'
+                value  = 'X'
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_IGNORE_PREDEC'
+                value  = 'X'
+      CHANGING  params = lt_params.
+    IF fm_has_parameter( funcname  = 'TMS_MGR_IMPORT_TR_REQUEST'
+                         parameter = 'IV_IGNORE_CVERS' ) = 'X'.
+      CALL METHOD add_fm_value
+        EXPORTING name   = 'IV_IGNORE_CVERS'
+                  value  = 'X'
+        CHANGING  params = lt_params.
+    ENDIF.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_TEST_IMPORT'
+                value  = ' '
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_SUBSET'
+                value  = ' '
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_OFFLINE'
+                value  = ' '
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_MONITOR'
+                value  = 'X'
+      CHANGING  params = lt_params.
+    CALL METHOD add_fm_value
+      EXPORTING name   = 'IV_VERBOSE'
+                value  = 'X'
+      CHANGING  params = lt_params.
+    ls_param-name = 'ES_EXCEPTION'.
+    ls_param-kind = lc_kind_importing.
+    GET REFERENCE OF exception INTO ls_param-value.
+    INSERT ls_param INTO TABLE lt_params.
+    ls_param-name = 'TT_STDOUT'.
+    ls_param-kind = lc_kind_tables.
+    GET REFERENCE OF tpstdout INTO ls_param-value.
+    INSERT ls_param INTO TABLE lt_params.
+    ls_excp-name  = 'ERROR_MESSAGE'.
+    ls_excp-value = 1.
+    INSERT ls_excp INTO TABLE lt_excps.
+    ls_excp-name  = 'OTHERS'.
+    ls_excp-value = 2.
+    INSERT ls_excp INTO TABLE lt_excps.
     CALL FUNCTION 'TMS_MGR_IMPORT_TR_REQUEST'
-      EXPORTING
-        iv_system             = system
-        iv_request            = trkorr
-        iv_client             = sy-mandt
-        iv_ctc_active         = ' '
-        iv_overtake           = ' '
-        iv_import_again       = 'X'
-        iv_ignore_originality = 'X'
-        iv_ignore_repairs     = ' '
-        iv_ignore_transtype   = 'X'
-        iv_ignore_tabletype   = 'X'
-        iv_ignore_predec      = 'X'
-        iv_ignore_cvers       = 'X'
-        iv_test_import        = ' '
-        iv_subset             = ' '
-        iv_offline            = ' '
-        iv_monitor            = 'X'
-        iv_verbose            = 'X'
-      IMPORTING
-        et_tp_imports         = imports
-      EXCEPTIONS
-        error_message         = 1
-        OTHERS                = 2.
+      PARAMETER-TABLE lt_params
+      EXCEPTION-TABLE lt_excps.
     subrc = sy-subrc.
     msgty = sy-msgty.
     msgid = sy-msgid.
@@ -1383,24 +2019,18 @@ CLASS lcl_report IMPLEMENTATION.
     msgv3 = sy-msgv3.
     msgv4 = sy-msgv4.
 
-    READ TABLE imports INDEX 1 INTO import.
-    IF sy-subrc <> 0.
-      subrc = 1.
-      RETURN.
-    ENDIF.
-    tpstdout = import-tp_stdout.
-    IF import-alert-severity = 'E'
-        OR import-alert-msgty = 'E'
-        OR import-alert-msgty = 'A'.
-      IF import-alert-msgid IS NOT INITIAL
-        AND import-alert-msgno IS NOT INITIAL.
-        sy-msgid = import-alert-msgid.
-        sy-msgty = import-alert-msgty.
-        sy-msgno = import-alert-msgno.
-        sy-msgv1 = import-alert-msgv1.
-        sy-msgv2 = import-alert-msgv2.
-        sy-msgv3 = import-alert-msgv3.
-        sy-msgv4 = import-alert-msgv4.
+    IF    exception-severity = 'E'
+       OR exception-msgty    = 'E'
+       OR exception-msgty    = 'A'.
+      IF     exception-msgid IS NOT INITIAL
+         AND exception-msgno IS NOT INITIAL.
+        sy-msgid = exception-msgid.
+        sy-msgty = exception-msgty.
+        sy-msgno = exception-msgno.
+        sy-msgv1 = exception-msgv1.
+        sy-msgv2 = exception-msgv2.
+        sy-msgv3 = exception-msgv3.
+        sy-msgv4 = exception-msgv4.
         subrc = 1.
         RETURN.
       ENDIF.
@@ -1416,6 +2046,7 @@ CLASS lcl_report IMPLEMENTATION.
       RETURN.
     ENDIF.
   ENDMETHOD.
+
   METHOD rebuild_hierarchy.
     DATA: lt_packages    TYPE ty_package_tab,
           lv_package     TYPE ty_package_name,
@@ -1423,12 +2054,12 @@ CLASS lcl_report IMPLEMENTATION.
           lv_level       TYPE i,
           lv_walk_parent TYPE devclass.
     FIELD-SYMBOLS <hierarchy> TYPE ty_pkg_node.
+
     lt_packages = it_packages.
 
     LOOP AT lt_packages INTO lv_package.
-      lv_parent = get_parent(
-        iv_package  = lv_package
-        it_packages = lt_packages ).
+      lv_parent = get_parent( iv_package  = lv_package
+                              it_packages = lt_packages ).
 
       lv_level = 0.
       lv_walk_parent = lv_parent.
@@ -1436,16 +2067,15 @@ CLASS lcl_report IMPLEMENTATION.
       " Calculate hierarchy depth
       WHILE lv_walk_parent IS NOT INITIAL.
         ADD 1 TO lv_level.
-        lv_walk_parent = get_parent(
-          iv_package  = lv_walk_parent
-          it_packages = lt_packages ).
+        lv_walk_parent = get_parent( iv_package  = lv_walk_parent
+                                     it_packages = lt_packages ).
       ENDWHILE.
 
       APPEND INITIAL LINE TO rt_hierarchy ASSIGNING <hierarchy>.
-      <hierarchy>-package = lv_package.
+      <hierarchy>-package  = lv_package.
       <hierarchy>-original = lv_package.
-      <hierarchy>-parent = lv_parent.
-      <hierarchy>-level = lv_level.
+      <hierarchy>-parent   = lv_parent.
+      <hierarchy>-level    = lv_level.
 
       REPLACE FIRST OCCURRENCE OF '/ATRM/SERVER' IN <hierarchy>-package WITH '$TRM'.
       REPLACE FIRST OCCURRENCE OF '/ATRM/REST' IN <hierarchy>-package WITH '$TRM_REST'.
@@ -1453,8 +2083,10 @@ CLASS lcl_report IMPLEMENTATION.
       REPLACE FIRST OCCURRENCE OF '/ATRM/REST' IN <hierarchy>-parent WITH '$TRM_REST'.
     ENDLOOP.
 
-    SORT rt_hierarchy BY level package.
+    SORT rt_hierarchy BY level
+                         package.
   ENDMETHOD.
+
   METHOD get_parent.
     DATA: lv_best_len      TYPE i VALUE -1,
           lv_candidate     TYPE ty_package_name,
@@ -1491,6 +2123,7 @@ CLASS lcl_report IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.
+
   METHOD get_transport_manifest.
     TYPES: BEGIN OF ty_documentation,
              langu   TYPE doku_langu,
@@ -1517,18 +2150,23 @@ CLASS lcl_report IMPLEMENTATION.
     FIELD-SYMBOLS: <fs_trkorr_doktl>      TYPE ty_doktl,
                    <fs_trkorr_doktl_line> TYPE ty_doktl_line,
                    <fs_doc>               TYPE ty_documentation.
-    SELECT langu dokversion line doktext FROM doktl INTO CORRESPONDING FIELDS OF TABLE lt_doktl WHERE id EQ 'TA' AND object EQ trkorr.
+
+    SELECT langu dokversion line doktext
+      FROM doktl
+      INTO CORRESPONDING FIELDS OF TABLE lt_doktl
+      WHERE id EQ 'TA' AND object EQ trkorr.
     LOOP AT lt_doktl INTO ls_doktl.
       UNASSIGN <fs_trkorr_doktl>.
       UNASSIGN <fs_trkorr_doktl_line>.
-      READ TABLE lt_trkorr_doktl ASSIGNING <fs_trkorr_doktl> WITH KEY langu = ls_doktl-langu version = ls_doktl-dokversion.
+      READ TABLE lt_trkorr_doktl ASSIGNING <fs_trkorr_doktl> WITH KEY langu   = ls_doktl-langu
+                                                                      version = ls_doktl-dokversion.
       IF sy-subrc <> 0.
         APPEND INITIAL LINE TO lt_trkorr_doktl ASSIGNING <fs_trkorr_doktl>.
-        <fs_trkorr_doktl>-langu = ls_doktl-langu.
+        <fs_trkorr_doktl>-langu   = ls_doktl-langu.
         <fs_trkorr_doktl>-version = ls_doktl-dokversion.
       ENDIF.
       APPEND INITIAL LINE TO <fs_trkorr_doktl>-doc_lines ASSIGNING <fs_trkorr_doktl_line>.
-      <fs_trkorr_doktl_line>-no = ls_doktl-line.
+      <fs_trkorr_doktl_line>-no    = ls_doktl-line.
       <fs_trkorr_doktl_line>-value = ls_doktl-doktext.
       SORT <fs_trkorr_doktl>-doc_lines BY no ASCENDING.
     ENDLOOP.
@@ -1538,7 +2176,7 @@ CLASS lcl_report IMPLEMENTATION.
       CLEAR lt_lines.
       CLEAR ls_dokt_line.
       APPEND INITIAL LINE TO docs ASSIGNING <fs_doc>.
-      <fs_doc>-langu = ls_trkorr_doktl-langu.
+      <fs_doc>-langu   = ls_trkorr_doktl-langu.
       <fs_doc>-version = ls_trkorr_doktl-version.
       LOOP AT ls_trkorr_doktl-doc_lines INTO ls_dokt_line.
         APPEND ls_dokt_line-value TO lt_lines.
@@ -1546,18 +2184,17 @@ CLASS lcl_report IMPLEMENTATION.
       CONCATENATE LINES OF lt_lines INTO <fs_doc>-value.
     ENDLOOP.
     UNASSIGN <fs_doc>.
-    READ TABLE docs WITH KEY version = '0001' langu = 'EN' ASSIGNING <fs_doc>.
+    READ TABLE docs WITH KEY version = '0001'
+                             langu   = 'EN' ASSIGNING <fs_doc>.
     ASSERT <fs_doc> IS ASSIGNED.
     CALL FUNCTION 'SCMS_STRING_TO_XSTRING'
-      EXPORTING
-        text   = <fs_doc>-value
-      IMPORTING
-        buffer = manifest
-      EXCEPTIONS
-        failed = 1
-        OTHERS = 2.
+      EXPORTING  text   = <fs_doc>-value
+      IMPORTING  buffer = manifest
+      EXCEPTIONS failed = 1
+                 OTHERS = 2.
     ASSERT sy-subrc EQ 0.
   ENDMETHOD.
+
   METHOD update_packages_table.
     DATA: package TYPE REF TO data,
           data    TYPE REF TO data.
@@ -1611,27 +2248,27 @@ CLASS lcl_report IMPLEMENTATION.
     INSERT ('/ATRM/PACKAGES') FROM <package>.
     COMMIT WORK AND WAIT.
   ENDMETHOD.
+
   METHOD execute_post_activities.
 *    TYPES: BEGIN OF ty_manifest,
 *             dummy TYPE flag,
 *           END OF ty_manifest.
 *    DATA ls_manifest TYPE ty_manifest.
 *    CALL TRANSFORMATION id SOURCE XML manifest RESULT trm_manifest = ls_manifest.
-    "TODO
+    " TODO
   ENDMETHOD.
+
   METHOD activate_rest_sicf.
     TRY.
         CALL METHOD ('CL_ICF_TREE')=>activate_node
-          EXPORTING
-            url                      = '/ztrmserver'
-            hostname                 = 'DEFAULT_HOST'
-          EXCEPTIONS
-            node_not_existing        = 1
-            enqueue_error            = 2
-            no_authority             = 3
-            url_and_nodeguid_space   = 4
-            url_and_nodeguid_fill_in = 5
-            OTHERS                   = 6.
+          EXPORTING  url                      = '/ztrmserver'
+                     hostname                 = 'DEFAULT_HOST'
+          EXCEPTIONS node_not_existing        = 1
+                     enqueue_error            = 2
+                     no_authority             = 3
+                     url_and_nodeguid_space   = 4
+                     url_and_nodeguid_fill_in = 5
+                     OTHERS                   = 6.
         IF sy-subrc <> 0.
           display_error( 'SICF node "/ztrmserver" is not active! Activate it manually.' ).
           WRITE: /, 'SICF node "/ztrmserver" is not active! Activate it manually.'.
@@ -1639,6 +2276,27 @@ CLASS lcl_report IMPLEMENTATION.
       CATCH cx_sy_dyn_call_error.
         display_error( 'SICF node "/ztrmserver" is not active! Activate it manually.' ).
         WRITE: /, 'SICF node "/ztrmserver" is not active! Activate it manually.'.
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD refresh_tms_txt.
+    " On a reinstall the TMS queue entry keeps the text/owner of the previous import:
+    " refresh it from E07T/E070. Nothing to do on a first install (no stale entry).
+    " /ATRM/CL_TRANSPORT is only there once trm-server is installed: call it
+    " dynamically, and never let a failure here fail the installation
+    DATA: transport  TYPE REF TO object,
+          exception  TYPE REF TO cx_root,
+          error_text TYPE string.
+
+    TRY.
+        CREATE OBJECT transport TYPE ('/ATRM/CL_TRANSPORT')
+          EXPORTING trkorr = trkorr.
+        CALL METHOD transport->('REFRESH_TMS_TXT').
+      CATCH cx_root INTO exception.
+        error_text = exception->get_text( ).
+        CONCATENATE 'Could not refresh TMS queue text of' trkorr ':' error_text
+                    INTO error_text SEPARATED BY space.
+        write_log( error_text ).
     ENDTRY.
   ENDMETHOD.
 
@@ -1654,6 +2312,9 @@ CLASS lcl_report IMPLEMENTATION.
       header_file_name     TYPE string,
       data_file_path       TYPE string,
       header_file_path     TYPE string,
+      log_text             TYPE string,
+      file_error           TYPE string,
+      file_written         TYPE flag,
       data_file            TYPE xstring,
       header_file          TYPE xstring,
       zip                  TYPE REF TO cl_abap_zip,
@@ -1678,15 +2339,16 @@ CLASS lcl_report IMPLEMENTATION.
       tpstdout             TYPE t_tpstdout,
       tpstdout_line        LIKE LINE OF tpstdout,
       log                  TYPE string,
-      dummy_message        TYPE string.
+      dummy_message        TYPE string,
+      hash_error           TYPE string,
+      hash_exception       TYPE REF TO cx_root.
 
-    CLEAR: installed, integrity, manifest.
+    CLEAR: installed,
+           integrity,
+           manifest.
     transport_id = trkorr.
 
-    get_file_sys(
-      IMPORTING
-        file_sys = filesys
-    ).
+    get_file_sys( IMPORTING file_sys = filesys ).
     WRITE: /, 'System: ', filesys-filesys.
     IF filesys-filesys EQ 'WINDOWS NT' OR filesys EQ 'DOS'.
       file_path_separator = '\'.
@@ -1698,23 +2360,33 @@ CLASS lcl_report IMPLEMENTATION.
     ENDIF.
     get_dir_trans( IMPORTING dir_trans = dirtrans ).
     CONCATENATE 'dist/' trkorr INTO release_entry.
-    data_file_name = 'R' && trkorr+4(6) && '.' && trkorr(3).
-    header_file_name =  'K' && trkorr+4(6) && '.' && trkorr(3).
-    data_file_path = dirtrans && file_path_separator && 'data' && file_path_separator && data_file_name.
-    header_file_path =  dirtrans && file_path_separator && 'cofiles' && file_path_separator && header_file_name.
+    CONCATENATE 'R' trkorr+4(6) '.' trkorr(3) INTO data_file_name.
+    CONCATENATE 'K' trkorr+4(6) '.' trkorr(3) INTO header_file_name.
+    CONCATENATE dirtrans file_path_separator 'data' file_path_separator data_file_name INTO data_file_path.
+    CONCATENATE dirtrans file_path_separator 'cofiles' file_path_separator header_file_name INTO header_file_path.
     WRITE: /, 'Release data: ', data_file_name, ' Release header: ', header_file_name.
+    " CL_ABAP_MESSAGE_DIGEST (kernel SHA512) doesn't exist on older releases (e.g. 7.0),
+    " and CALCULATE_HASH_FOR_RAW can't do SHA512 (HASHALG is CHAR4): only when the
+    " class is missing, fall back to the plain ABAP implementation in LCL_SHA512
     TRY.
-        cl_abap_message_digest=>calculate_hash_for_raw(
-          EXPORTING
-            if_algorithm     = 'SHA512'
-            if_data          = release
-          IMPORTING
-            ef_hashb64string = integrity
-        ).
-      CATCH cx_abap_message_digest.
+        CALL METHOD ('CL_ABAP_MESSAGE_DIGEST')=>('CALCULATE_HASH_FOR_RAW')
+          EXPORTING if_algorithm     = 'SHA512'
+                    if_data          = release
+          IMPORTING ef_hashb64string = integrity.
+      CATCH cx_sy_dyn_call_error.
+        write_log( 'Kernel SHA512 not available, calculating release checksum in ABAP...' ).
+        integrity = lcl_sha512=>hash_b64( release ).
+      CATCH cx_root INTO hash_exception.
+        hash_error = hash_exception->get_text( ).
+        CONCATENATE 'CL_ABAP_MESSAGE_DIGEST:' hash_error INTO hash_error SEPARATED BY space.
+        write_log( hash_error ).
         display_error( 'Error in release checksum' ).
         RETURN.
     ENDTRY.
+    IF integrity IS INITIAL.
+      display_error( 'Error in release checksum' ).
+      RETURN.
+    ENDIF.
     IF checksum IS NOT INITIAL.
       WRITE: /, 'Verifying release integrity, to match', / checksum.
       IF integrity <> checksum.
@@ -1724,39 +2396,32 @@ CLASS lcl_report IMPLEMENTATION.
       write_log( 'Release integrity verified.' ).
     ENDIF.
     CREATE OBJECT zip.
-    zip->load(
-      EXPORTING
-        zip = release
-      EXCEPTIONS
-        zip_parse_error = 1
-        OTHERS          = 2
-    ).
+    zip->load( EXPORTING  zip             = release
+               EXCEPTIONS zip_parse_error = 1
+                          OTHERS          = 2 ).
     IF sy-subrc <> 0.
       display_error( 'Error in release content' ).
       RETURN.
     ENDIF.
-    zip->get(
-      EXPORTING
-        name = 'manifest.json'
-      IMPORTING
-        content = manifest
-      EXCEPTIONS
-        zip_decompression_error = 1
-        zip_index_error         = 2
-        OTHERS                  = 3
-    ).
+    zip->get( EXPORTING  name                    = 'manifest.json'
+              IMPORTING  content                 = manifest
+              EXCEPTIONS zip_decompression_error = 1
+                         zip_index_error         = 2
+                         OTHERS                  = 3 ).
     IF manifest IS INITIAL OR sy-subrc <> 0.
+      log_missing_zip_entry( zip      = zip
+                             expected = 'manifest.json'
+                             context  = 'release'
+                             prefix   = 'dist/' ).
       display_error( 'Error in release content: manifest not found' ).
       RETURN.
     ENDIF.
     TRY.
         CALL METHOD ('/UI2/CL_JSON')=>deserialize
-          EXPORTING
-            jsonx = manifest
-          CHANGING
-            data  = release_manifest.
+          EXPORTING jsonx = manifest
+          CHANGING  data  = release_manifest.
       CATCH cx_sy_dyn_call_error.
-        WRITE: /, 'Package manifest was not validated.'.
+        WRITE: /, 'Package manifest was not validated: UI add-on/SAP_UI is missing?, install continues.'.
     ENDTRY.
     IF release_manifest IS NOT INITIAL.
       IF release_manifest-name <> name.
@@ -1770,86 +2435,89 @@ CLASS lcl_report IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
-    zip->get(
-      EXPORTING
-        name = release_entry
-      IMPORTING
-        content = transport_files
-      EXCEPTIONS
-        zip_decompression_error = 1
-        zip_index_error         = 2
-        OTHERS                  = 3
-    ).
+    zip->get( EXPORTING  name                    = release_entry
+              IMPORTING  content                 = transport_files
+              EXCEPTIONS zip_decompression_error = 1
+                         zip_index_error         = 2
+                         OTHERS                  = 3 ).
     IF transport_files IS INITIAL OR sy-subrc <> 0.
+      log_missing_zip_entry( zip      = zip
+                             expected = release_entry
+                             context  = 'release'
+                             prefix   = 'dist/' ).
+      write_log(
+          'Make sure the file is an installer release of trm-server/trm-rest (e.g. downloaded from trmregistry.com).' ).
       display_error( 'Error in release content: transport files not found' ).
       RETURN.
     ENDIF.
-    zip->load(
-      EXPORTING
-        zip = transport_files
-      EXCEPTIONS
-        zip_parse_error = 1
-        OTHERS          = 2
-    ).
+    zip->load( EXPORTING  zip             = transport_files
+               EXCEPTIONS zip_parse_error = 1
+                          OTHERS          = 2 ).
     IF sy-subrc <> 0.
       display_error( 'Error in release content' ).
       RETURN.
     ENDIF.
-    zip->get(
-      EXPORTING
-        name = header_file_name
-      IMPORTING
-        content = header_file
-      EXCEPTIONS
-        zip_decompression_error = 1
-        zip_index_error         = 2
-        OTHERS                  = 3
-    ).
+    zip->get( EXPORTING  name                    = header_file_name
+              IMPORTING  content                 = header_file
+              EXCEPTIONS zip_decompression_error = 1
+                         zip_index_error         = 2
+                         OTHERS                  = 3 ).
     IF header_file IS INITIAL OR sy-subrc <> 0.
+      log_missing_zip_entry( zip      = zip
+                             expected = header_file_name
+                             context  = release_entry ).
       display_error( 'Error in release content: header file not found' ).
       RETURN.
     ENDIF.
-    zip->get(
-      EXPORTING
-        name = data_file_name
-      IMPORTING
-        content = data_file
-      EXCEPTIONS
-        zip_decompression_error = 1
-        zip_index_error         = 2
-        OTHERS                  = 3
-    ).
+    zip->get( EXPORTING  name                    = data_file_name
+              IMPORTING  content                 = data_file
+              EXCEPTIONS zip_decompression_error = 1
+                         zip_index_error         = 2
+                         OTHERS                  = 3 ).
     IF data_file IS INITIAL OR sy-subrc <> 0.
+      log_missing_zip_entry( zip      = zip
+                             expected = data_file_name
+                             context  = release_entry ).
       display_error( 'Error in release content: data file not found' ).
       RETURN.
     ENDIF.
     tmssysnam = sy-sysid.
 
     WRITE: /, 'Deleting', trkorr, 'from TMS queue (if exists)...'.
-    delete_from_tms_queue(
-      EXPORTING
-        trkorr  = trkorr
-        system  = tmssysnam
-      IMPORTING
-        subrc   = subrc
-    ).
+    delete_from_tms_queue( EXPORTING trkorr = trkorr
+                                     system = tmssysnam
+                           IMPORTING subrc  = subrc ).
     IF subrc <> 0.
       display_error( 'Error deleting transport from TMS queue' ).
       RETURN.
     ENDIF.
 
     write_log( 'All files extracted from release, ready to import into application server.' ).
-    write_log( 'Release data: ' && data_file_path && ' Release header: ' && header_file_path ).
+    CONCATENATE 'Release data:' data_file_path 'Release header:' header_file_path INTO log_text SEPARATED BY space.
+    write_log( log_text ).
 
     CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-      EXPORTING
-        text = 'Copying release files into application server'.
+      EXPORTING text = 'Copying release files into application server'.
 
-    IF write_binary_file( file_path = header_file_path file = header_file ) <> 'X'.
+    CALL METHOD write_binary_file
+      EXPORTING file_path = header_file_path
+                file      = header_file
+      IMPORTING written   = file_written
+                error     = file_error.
+    IF file_written <> 'X'.
+      CONCATENATE 'Cannot write' header_file_path ':' file_error INTO log_text SEPARATED BY space.
+      write_log( log_text ).
       display_error( 'Error writing transport header file.' ).
       RETURN.
     ENDIF.
-    IF write_binary_file( file_path = data_file_path file = data_file ) <> 'X'.
+    CALL METHOD write_binary_file
+      EXPORTING file_path = data_file_path
+                file      = data_file
+      IMPORTING written   = file_written
+                error     = file_error.
+    IF file_written <> 'X'.
+      CONCATENATE 'Cannot write' data_file_path ':' file_error INTO log_text SEPARATED BY space.
+      write_log( log_text ).
       display_error( 'Error writing transport data file.' ).
       RETURN.
     ENDIF.
@@ -1857,18 +2525,13 @@ CLASS lcl_report IMPLEMENTATION.
     WRITE: /, 'Forwarding', trkorr, '...'.
 
     CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-      EXPORTING
-        text = 'Forwarding'.
+      EXPORTING text = 'Forwarding'.
 
-    forward(
-      EXPORTING
-        trkorr       = trkorr
-        target       = tmssysnam
-        source       = tmssysnam
-        import_again = 'X'
-      IMPORTING
-        subrc         = subrc
-    ).
+    forward( EXPORTING trkorr       = trkorr
+                       target       = tmssysnam
+                       source       = tmssysnam
+                       import_again = 'X'
+             IMPORTING subrc        = subrc ).
     IF subrc <> 0.
       display_error( 'Error forwarding transport' ).
       RETURN.
@@ -1877,17 +2540,12 @@ CLASS lcl_report IMPLEMENTATION.
     WRITE: /, 'Importing', trkorr, '...'.
 
     CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-      EXPORTING
-        text = 'Importing'.
+      EXPORTING text = 'Importing'.
 
-    import(
-      EXPORTING
-        trkorr    = trkorr
-        system    = tmssysnam
-      IMPORTING
-         subrc    = subrc
-         tpstdout = tpstdout
-    ).
+    import( EXPORTING trkorr   = trkorr
+                      system   = tmssysnam
+            IMPORTING subrc    = subrc
+                      tpstdout = tpstdout ).
     IF tpstdout[] IS NOT INITIAL.
       write_log( '=== R3trans output ===' ).
       LOOP AT tpstdout INTO tpstdout_line.
@@ -1906,18 +2564,18 @@ CLASS lcl_report IMPLEMENTATION.
     WRITE: /, 'Import of transport', trkorr, 'completed.'.
 
     CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-      EXPORTING
-        text = 'Generating SAP packages'.
+      EXPORTING text = 'Generating SAP packages'.
 
-    SELECT pgmid object obj_name FROM e071 INTO CORRESPONDING FIELDS OF TABLE e071
+    SELECT pgmid object obj_name FROM e071
+      INTO CORRESPONDING FIELDS OF TABLE e071
       WHERE trkorr EQ transport_id AND pgmid EQ 'R3TR'.
     IF e071[] IS NOT INITIAL.
       SELECT pgmid object obj_name devclass
         FROM tadir
         INTO CORRESPONDING FIELDS OF TABLE tadir
         FOR ALL ENTRIES IN e071
-        WHERE pgmid EQ e071-pgmid
-          AND object EQ e071-object
+        WHERE pgmid    EQ e071-pgmid
+          AND object   EQ e071-object
           AND obj_name EQ e071-obj_name.
       MOVE tadir[] TO devclass[].
       SORT devclass BY devclass ASCENDING.
@@ -1926,8 +2584,7 @@ CLASS lcl_report IMPLEMENTATION.
         APPEND devclass_line-devclass TO packages.
       ENDLOOP.
       hierarchy = rebuild_hierarchy( packages ).
-      SELECT devclass
-        FROM tdevc
+      SELECT devclass FROM tdevc
         INTO TABLE devclass_exists
         FOR ALL ENTRIES IN hierarchy
         WHERE devclass EQ hierarchy-package.
@@ -1937,42 +2594,33 @@ CLASS lcl_report IMPLEMENTATION.
         WRITE: /, 'Creating package', node-package.
         CLEAR sap_package.
         CLEAR sap_package_instance.
-        sap_package-devclass = node-package.
-        sap_package-parentcl = node-parent.
-        sap_package-ctext = 'TRM (Transport Request Manager)'.
-        sap_package-as4user = sy-uname.
-        sap_package-dlvunit = 'LOCAL'.
+        sap_package-devclass   = node-package.
+        sap_package-parentcl   = node-parent.
+        sap_package-ctext      = 'TRM (Transport Request Manager)'.
+        sap_package-as4user    = sy-uname.
+        sap_package-dlvunit    = 'LOCAL'.
         sap_package-masterlang = sy-langu.
-        cl_package_factory=>create_new_package(
-          EXPORTING
-            i_reuse_deleted_object       = abap_true
-          IMPORTING
-            e_package                    = sap_package_instance
-          CHANGING
-            c_package_data               = sap_package
-          EXCEPTIONS
-            object_already_existing      = 1
-            object_just_created          = 2
-            not_authorized               = 3
-            wrong_name_prefix            = 4
-            undefined_name               = 5
-            reserved_local_name          = 6
-            invalid_package_name         = 7
-            short_text_missing           = 8
-            software_component_invalid   = 9
-            layer_invalid                = 10
-            author_not_existing          = 11
-            component_not_existing       = 12
-            component_missing            = 13
-            prefix_in_use                = 14
-            unexpected_error             = 15
-            intern_err                   = 16
-            no_access                    = 17
-            invalid_translation_depth    = 18
-            wrong_mainpack_value         = 19
-            superpackage_invalid         = 20
-            OTHERS                       = 21
-        ).
+        cl_package_factory=>create_new_package( EXPORTING  i_reuse_deleted_object     = abap_true
+                                                IMPORTING  e_package                  = sap_package_instance
+                                                CHANGING   c_package_data             = sap_package
+                                                EXCEPTIONS object_already_existing    = 1
+                                                           object_just_created        = 2
+                                                           not_authorized             = 3
+                                                           wrong_name_prefix          = 4
+                                                           undefined_name             = 5
+                                                           reserved_local_name        = 6
+                                                           invalid_package_name       = 7
+                                                           short_text_missing         = 8
+                                                           software_component_invalid = 9
+                                                           layer_invalid              = 10
+                                                           author_not_existing        = 11
+                                                           component_not_existing     = 12
+                                                           component_missing          = 13
+                                                           prefix_in_use              = 14
+                                                           unexpected_error           = 15
+                                                           intern_err                 = 16
+                                                           no_access                  = 17
+                                                           OTHERS                     = 18 ).
         IF sy-subrc <> 0.
           display_error( 'Error in package create' ).
           RETURN.
@@ -1982,61 +2630,57 @@ CLASS lcl_report IMPLEMENTATION.
       ENDLOOP.
 
       CALL FUNCTION 'SAPGUI_PROGRESS_INDICATOR'
-        EXPORTING
-          text = 'Adjusting tadir entries'.
+        EXPORTING text = 'Adjusting tadir entries'.
 
       LOOP AT tadir INTO tadir_line.
         READ TABLE hierarchy INTO node WITH KEY original = tadir_line-devclass.
         CALL FUNCTION 'TRINT_TADIR_MODIFY'
-          EXPORTING
-            pgmid                = tadir_line-pgmid
-            object               = tadir_line-object
-            obj_name             = tadir_line-obj_name
-            devclass             = node-package
-            srcsystem            = 'TRM'
-            genflag              = 'X'
-          EXCEPTIONS
-            object_exists_global = 1
-            object_exists_local  = 2
-            object_has_no_tadir  = 3
-            OTHERS               = 4.
+          EXPORTING  pgmid                = tadir_line-pgmid
+                     object               = tadir_line-object
+                     obj_name             = tadir_line-obj_name
+                     devclass             = node-package
+                     srcsystem            = 'TRM'
+                     genflag              = 'X'
+          EXCEPTIONS object_exists_global = 1
+                     object_exists_local  = 2
+                     object_has_no_tadir  = 3
+                     OTHERS               = 4.
       ENDLOOP.
     ENDIF.
     installed = 'X'.
   ENDMETHOD.
-
 ENDCLASS.
 
 DATA report TYPE REF TO lcl_report.
 
 INITIALIZATION.
   DATA registry_technical_error TYPE string.
+
   json_supported = lcl_report=>check_json_parser( ).
   vscan_profile_supported = lcl_report=>check_vscan_profile( ).
-  lcl_report=>check_registry_certificates(
-    IMPORTING
-      missing         = install_certificates_visible
-      technical_error = registry_technical_error ).
-  cert_err               = registry_technical_error.
-  cert_btn               = '@48@ Install certificates'.
-  sc_titl1               = 'Description'.
-  sc_txt1                = 'This report can be used to perform the first installs of trm-server'.
-  sc_txt2                = 'and trm-rest.'.
+  lcl_report=>check_registry_certificates( IMPORTING missing         = install_certificates_visible
+                                                     technical_error = registry_technical_error ).
+  cert_err = registry_technical_error.
+  cert_btn = '@48@ Install certificates'.
+  sc_titl1 = 'Description'.
+  sc_txt1  = 'This report can be used to perform the first installs of trm-server'.
+  sc_txt2  = 'and trm-rest.'.
   IF json_supported EQ 'X'.
-    sc_txt3              = 'You can either let the report download the latest release from the TRM'.
-    sc_txt4              = 'registry or provide a release yourself via file upload.'.
-    sc_txt5              = 'To perform online install, registry certificates must be installed.'.
-    online               = '@Y4@ From registry'.
+    sc_txt3  = 'You can either let the report download the latest release from the TRM'.
+    sc_txt4  = 'registry or provide a release yourself via file upload.'.
+    sc_txt5  = 'To perform online install, registry certificates must be installed.'.
+    online   = '@Y4@ From registry'.
   ELSE.
-    sc_txt3              = 'You can provide a release via file upload.'.
+    sc_txt3  = 'You can provide a release via file upload.'.
+    json_err = '@0S@ Online install is not possible: UI add-on/SAP_UI is missing.'.
   ENDIF.
-  sc_txt6                = '@X1@ TRM Installer v5.0.0 - RegestaItalia'.
-  sc_txt7                = 'Visit trmregistry.com'.
-  sc_titl2               = 'Registry connection settings'.
-  sc_titl3               = 'Proxy settings (Optional)'.
-  %_p_srv_%_app_%-text   = 'Install trm-server'.
-  %_p_rest_%_app_%-text  = 'Install trm-rest'.
-  offline                = '@FP@ From file'.
+  sc_txt6               = '@X1@ TRM Installer v6.0.0 - RegestaItalia'.
+  sc_txt7               = 'Visit trmregistry.com'.
+  sc_titl2              = 'Registry connection settings'.
+  sc_titl3              = 'Proxy settings (Optional)'.
+  %_p_srv_%_app_%-text  = 'Install trm-server'.
+  %_p_rest_%_app_%-text = 'Install trm-rest'.
+  offline               = '@FP@ From file'.
 
   psel-prog      = sy-repid.
   psel-dynnr     = 200.
@@ -2048,7 +2692,8 @@ INITIALIZATION.
     confirm_answer  TYPE c,
     server_version  TYPE string,
     rest_version    TYPE string.
-  lcl_report=>get_versions( IMPORTING server = server_version rest = rest_version ).
+  lcl_report=>get_versions( IMPORTING server = server_version
+                                      rest   = rest_version ).
   IF server_version IS NOT INITIAL OR rest_version IS NOT INITIAL.
     confirm_message = 'Already installed'.
     IF p_srv EQ 'X' AND server_version IS NOT INITIAL.
@@ -2059,26 +2704,21 @@ INITIALIZATION.
     ENDIF.
     CONCATENATE confirm_message 'This report should be used for first installs only! Consider upgrading via TRM. Do you want to continue anyway?' INTO confirm_message SEPARATED BY space.
     CALL FUNCTION 'POPUP_TO_CONFIRM'
-      EXPORTING
-        text_question         = confirm_message
-        text_button_1         = 'Continue'
-        icon_button_1         = '@0V@'
-        text_button_2         = 'Cancel'
-        icon_button_2         = '@0W@'
-        display_cancel_button = ' '
-      IMPORTING
-        answer                = confirm_answer.
+      EXPORTING text_question         = confirm_message
+                text_button_1         = 'Continue'
+                icon_button_1         = '@0V@'
+                text_button_2         = 'Cancel'
+                icon_button_2         = '@0W@'
+                display_cancel_button = ' '
+      IMPORTING answer                = confirm_answer.
     IF confirm_answer = '2'.
       LEAVE PROGRAM.
     ENDIF.
   ENDIF.
 
 AT SELECTION-SCREEN.
-  p_proxy = replace(
-    val   = p_proxy
-    regex = 'http(s?)://'
-    with  = ''
-    occ   = 1 ).
+  " replace( ) built-in function is 7.02+, use the classic statement for 7.0
+  REPLACE FIRST OCCURRENCE OF REGEX 'http(s?)://' IN p_proxy WITH ''.
   IF sy-ucomm <> 'CERT'.
     CLEAR suppress_certificate_command.
   ENDIF.
@@ -2091,33 +2731,32 @@ AT SELECTION-SCREEN.
       psel-activetab = 'TAB2'.
     WHEN 'CERT'.
       IF suppress_certificate_command = 'X'.
-        CLEAR: suppress_certificate_command, sy-ucomm, sscrfields-ucomm.
+        CLEAR: suppress_certificate_command,
+               sy-ucomm,
+               sscrfields-ucomm.
         RETURN.
       ENDIF.
       DATA: confirm_message TYPE string,
             confirm_answer  TYPE c.
       CONCATENATE 'Certificates for' base_url 'will be installed.' INTO confirm_message SEPARATED BY space.
       CALL FUNCTION 'POPUP_TO_CONFIRM'
-        EXPORTING
-          text_question         = confirm_message
-          text_button_1         = 'Continue'
-          icon_button_1         = '@0V@'
-          text_button_2         = 'Cancel'
-          icon_button_2         = '@0W@'
-          display_cancel_button = ' '
-        IMPORTING
-          answer                = confirm_answer.
-      CLEAR: sy-ucomm, sscrfields-ucomm.
+        EXPORTING text_question         = confirm_message
+                  text_button_1         = 'Continue'
+                  icon_button_1         = '@0V@'
+                  text_button_2         = 'Cancel'
+                  icon_button_2         = '@0W@'
+                  display_cancel_button = ' '
+        IMPORTING answer                = confirm_answer.
+      CLEAR: sy-ucomm,
+             sscrfields-ucomm.
       IF confirm_answer = '2'.
         WRITE / 'Installation cancelled by user.'.
         RETURN.
       ELSEIF confirm_answer = '1'.
         IF lcl_report=>install_registry_certificates( ) = 'X'.
           DATA refreshed_registry_error TYPE string.
-          lcl_report=>check_registry_certificates(
-            IMPORTING
-              missing         = install_certificates_visible
-              technical_error = refreshed_registry_error ).
+          lcl_report=>check_registry_certificates( IMPORTING missing         = install_certificates_visible
+                                                             technical_error = refreshed_registry_error ).
           cert_err = refreshed_registry_error.
           suppress_certificate_command = 'X'.
           MESSAGE 'Registry certificates installed successfully' TYPE 'I'.
@@ -2141,6 +2780,10 @@ AT SELECTION-SCREEN OUTPUT.
   %_p_lrest_%_app_%-text  = 'trm-rest package'.
   LOOP AT SCREEN.
     IF screen-group1 EQ 'JSN' AND json_supported <> 'X'.
+      screen-active = 0.
+      MODIFY SCREEN.
+    ENDIF.
+    IF screen-group1 EQ 'NJS' AND json_supported EQ 'X'.
       screen-active = 0.
       MODIFY SCREEN.
     ENDIF.
@@ -2236,23 +2879,23 @@ AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_lrest.
 AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_vscanp.
   DATA: lt_return      TYPE STANDARD TABLE OF ddshretval,
         ls_return_line LIKE LINE OF lt_return.
+
   IF vscan[] IS INITIAL.
     SELECT vscan_prof~profile vscan_proft~text
       FROM vscan_prof
-      LEFT OUTER JOIN vscan_proft ON vscan_proft~profile = vscan_prof~profile
-                                 AND vscan_proft~spras = sy-langu
+             LEFT OUTER JOIN
+               vscan_proft ON  vscan_proft~profile = vscan_prof~profile
+                           AND vscan_proft~spras   = sy-langu
       INTO TABLE vscan.
   ENDIF.
 
   CALL FUNCTION 'F4IF_INT_TABLE_VALUE_REQUEST'
-    EXPORTING
-      retfield   = 'PROFILE'
-      value_org  = 'S'
-      dynpprog   = sy-repid
-      dynpnr     = sy-dynnr
-    TABLES
-      value_tab  = vscan
-      return_tab = lt_return.
+    EXPORTING retfield   = 'PROFILE'
+              value_org  = 'S'
+              dynpprog   = sy-repid
+              dynpnr     = sy-dynnr
+    TABLES    value_tab  = vscan
+              return_tab = lt_return.
 
   IF lt_return IS NOT INITIAL.
     READ TABLE lt_return INDEX 1 INTO ls_return_line.
@@ -2266,20 +2909,17 @@ FORM choose_file CHANGING file TYPE rlgrap-filename.
         ls_file      LIKE LINE OF lt_filetable.
 
   CALL METHOD cl_gui_frontend_services=>file_open_dialog
-    EXPORTING
-      window_title            = 'Select a release'
-      file_filter             = '*.trm'
-      multiselection          = abap_false
-    CHANGING
-      file_table              = lt_filetable
-      rc                      = lv_rc
-      user_action             = lv_action
-    EXCEPTIONS
-      file_open_dialog_failed = 1
-      cntl_error              = 2
-      error_no_gui            = 3
-      not_supported_by_gui    = 4
-      OTHERS                  = 5.
+    EXPORTING  window_title            = 'Select a release'
+               file_filter             = '*.trm'
+               multiselection          = abap_false
+    CHANGING   file_table              = lt_filetable
+               rc                      = lv_rc
+               user_action             = lv_action
+    EXCEPTIONS file_open_dialog_failed = 1
+               cntl_error              = 2
+               error_no_gui            = 3
+               not_supported_by_gui    = 4
+               OTHERS                  = 5.
 
   IF sy-subrc <> 0.
     CASE sy-subrc.

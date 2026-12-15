@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Aktions-ID</DDTEXT>
+     <REPTEXT>Aktions-ID</REPTEXT>
+     <SCRTEXT_S>Aktion</SCRTEXT_S>
+     <SCRTEXT_M>Aktions-ID</SCRTEXT_M>
+     <SCRTEXT_L>TRM-Aktions-ID</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>ID d&apos;action TRM</DDTEXT>
+     <REPTEXT>ID action</REPTEXT>
+     <SCRTEXT_S>Action</SCRTEXT_S>
+     <SCRTEXT_M>ID action</SCRTEXT_M>
+     <SCRTEXT_L>ID d&apos;action TRM</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>ID azione TRM</DDTEXT>
+     <REPTEXT>ID azione</REPTEXT>
+     <SCRTEXT_S>Azione</SCRTEXT_S>
+     <SCRTEXT_M>ID azione</SCRTEXT_M>
+     <SCRTEXT_L>ID azione TRM</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

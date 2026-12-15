@@ -1,4 +1,4 @@
-FUNCTION /ATRM/LOG_ACTION_START.
+FUNCTION /atrm/log_action_start.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -19,14 +19,13 @@ FUNCTION /ATRM/LOG_ACTION_START.
   PERFORM check_auth.
   TRY.
       CALL METHOD ('/ATRM/CL_ACTION_LOG')=>('START_ACTION')
-        EXPORTING
-          iv_action_id = action_id
-          iv_session_id = session_id
-          iv_parent_action_id = parent_action_id
-          iv_action_name = action_name
-          iv_package_name = package_name
-          iv_package_registry = package_registry
-          iv_version = version.
+        EXPORTING iv_action_id        = action_id
+                  iv_session_id       = session_id
+                  iv_parent_action_id = parent_action_id
+                  iv_action_name      = action_name
+                  iv_package_name     = package_name
+                  iv_package_registry = package_registry
+                  iv_version          = version.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.

@@ -1,4 +1,4 @@
-FUNCTION /ATRM/PING.
+FUNCTION /atrm/ping.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  EXPORTING
@@ -9,6 +9,4 @@ FUNCTION /ATRM/PING.
   PERFORM check_auth.
 
   return = 'PONG'.
-
-
 ENDFUNCTION.

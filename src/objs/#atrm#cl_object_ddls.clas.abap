@@ -2,11 +2,16 @@ CLASS /atrm/cl_object_ddls DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
   CREATE PUBLIC.
+
   PUBLIC SECTION.
+    TYPE-POOLS abap.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
+
 
 CLASS /atrm/cl_object_ddls IMPLEMENTATION.
   METHOD /atrm/if_object~get_dependencies.
@@ -58,7 +63,7 @@ CLASS /atrm/cl_object_ddls IMPLEMENTATION.
 
     " Data sources, joins, association and composition targets
     FIND ALL OCCURRENCES OF REGEX `(^|[^/A-Z0-9_])(FROM|JOIN|TO|OF)[[:space:]]+(PARENT[[:space:]]+)?([/A-Z0-9_]+)`
-      IN lv_source RESULTS lt_results.
+         IN lv_source RESULTS lt_results.
     LOOP AT lt_results INTO ls_result.
       READ TABLE ls_result-submatches INTO ls_submatch INDEX 4.
       CHECK sy-subrc = 0 AND ls_submatch-length > 0.
@@ -85,7 +90,8 @@ CLASS /atrm/cl_object_ddls IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'DDLS' obj_name = <lv_value>
+                  EXPORTING object     = 'DDLS'
+                            obj_name   = <lv_value>
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
                 lv_resolved = abap_true.
@@ -100,14 +106,16 @@ CLASS /atrm/cl_object_ddls IMPLEMENTATION.
       TRY.
           CLEAR ls_dependency.
           CALL METHOD get_tadir_dependency
-            EXPORTING object = 'TABL' obj_name = lv_target
+            EXPORTING object     = 'TABL'
+                      obj_name   = lv_target
             RECEIVING dependency = ls_dependency.
           APPEND ls_dependency TO dependencies.
         CATCH cx_root.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING object = 'VIEW' obj_name = lv_target
+                EXPORTING object     = 'VIEW'
+                          obj_name   = lv_target
                 RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -116,7 +124,8 @@ CLASS /atrm/cl_object_ddls IMPLEMENTATION.
       ENDTRY.
     ENDLOOP.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
 ENDCLASS.

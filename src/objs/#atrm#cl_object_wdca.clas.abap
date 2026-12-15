@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_wdca DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_wdca IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_table      TYPE tabname,
@@ -39,12 +39,11 @@ CLASS /atrm/cl_object_wdca IMPLEMENTATION.
     CONCATENATE lv_where ' AND ENHNAME = '' ''' INTO lv_wul_where RESPECTING BLANKS.
 
     " Configured application
-    append_table_dependencies(
-      EXPORTING table_name   = 'WDY_CONFIG_APPL'
-                where_clause = lv_where
-                object_field = 'APPLICATION'
-                object_type  = 'WDYA'
-      CHANGING  dependencies = dependencies ).
+    append_table_dependencies( EXPORTING table_name   = 'WDY_CONFIG_APPL'
+                                         where_clause = lv_where
+                                         object_field = 'APPLICATION'
+                                         object_type  = 'WDYA'
+                               CHANGING  dependencies = dependencies ).
 
     " Component configurations assigned to the component usages, and the used components
     TRY.
@@ -58,14 +57,15 @@ CLASS /atrm/cl_object_wdca IMPLEMENTATION.
           ASSIGN COMPONENT 'USED_CONFIG_VAR' OF STRUCTURE <ls_row> TO <lv_var>.
           IF <lv_id> IS ASSIGNED AND <lv_id> IS NOT INITIAL.
             CLEAR ls_config_key.
-            ls_config_key-config_id = <lv_id>.
+            ls_config_key-config_id   = <lv_id>.
             ls_config_key-config_type = <lv_type>.
-            ls_config_key-config_var = <lv_var>.
+            ls_config_key-config_var  = <lv_var>.
             lv_name = ls_config_key.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WDCC' obj_name = lv_name
+                  EXPORTING object     = 'WDCC'
+                            obj_name   = lv_name
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -77,7 +77,8 @@ CLASS /atrm/cl_object_wdca IMPLEMENTATION.
             TRY.
                 CLEAR ls_dependency.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'WDYN' obj_name = <lv_value>
+                  EXPORTING object     = 'WDYN'
+                            obj_name   = <lv_value>
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -90,8 +91,8 @@ CLASS /atrm/cl_object_wdca IMPLEMENTATION.
         " optional repository table may not exist in the target system
     ENDTRY.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
-
 ENDCLASS.

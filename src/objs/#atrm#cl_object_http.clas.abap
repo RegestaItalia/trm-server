@@ -1,18 +1,19 @@
 CLASS /atrm/cl_object_http DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
+    TYPE-POOLS abap.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_http IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     TYPES:
       BEGIN OF lty_handler,
@@ -39,15 +40,12 @@ CLASS /atrm/cl_object_http IMPLEMENTATION.
         lv_name = me->key-obj_name.
 
         CALL METHOD ('CL_UCON_API_FACTORY')=>('GET_HTTP_SERVICE')
-          EXPORTING
-            name          = lv_name
-            no_auth_check = abap_true
-          RECEIVING
-            http_service  = lo_service.
+          EXPORTING name          = lv_name
+                    no_auth_check = abap_true
+          RECEIVING http_service  = lo_service.
 
         CALL METHOD lo_service->('IF_UCON_API_HTTP_SERVICE~GET_HANDLER')
-          RECEIVING
-            handler = lt_handlers.
+          RECEIVING handler = lt_handlers.
 
         LOOP AT lt_handlers INTO ls_handler.
           CHECK ls_handler-servicehandler IS NOT INITIAL.
@@ -55,11 +53,9 @@ CLASS /atrm/cl_object_http IMPLEMENTATION.
           TRY.
               CLEAR ls_dependency.
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = 'CLAS'
-                  obj_name   = ls_handler-servicehandler
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = 'CLAS'
+                          obj_name   = ls_handler-servicehandler
+                RECEIVING dependency = ls_dependency.
 
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
@@ -69,8 +65,7 @@ CLASS /atrm/cl_object_http IMPLEMENTATION.
 
         TRY.
             CALL METHOD lo_service->('IF_UCON_API_HTTP_SERVICE~GET_ICF_SERVICE')
-              IMPORTING
-                ev_icfservice = ls_icf_node.
+              IMPORTING ev_icfservice = ls_icf_node.
 
             IF ls_icf_node-icfname IS NOT INITIAL.
               CLEAR lv_sicf_obj_name.
@@ -78,11 +73,9 @@ CLASS /atrm/cl_object_http IMPLEMENTATION.
               lv_sicf_obj_name+15(25) = ls_icf_node-icfparguid.
 
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = 'SICF'
-                  obj_name   = lv_sicf_obj_name
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = 'SICF'
+                          obj_name   = lv_sicf_obj_name
+                RECEIVING dependency = ls_dependency.
 
               APPEND ls_dependency TO dependencies.
             ENDIF.
@@ -93,5 +86,4 @@ CLASS /atrm/cl_object_http IMPLEMENTATION.
         " optional HTTP service API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

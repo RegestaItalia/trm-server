@@ -1,9 +1,14 @@
 {
   "scripts": {
-    "lint": "abaplint",
-    "lint:fix": "abaplint --fix"
+    "lint": "abaplint && node scripts/check-abap700.mjs",
+    "lint:abaplint": "abaplint",
+    "lint:700": "node scripts/check-abap700.mjs",
+    "lint:fix": "abaplint --fix",
+    "check:format-only": "node scripts/check-format-only.mjs",
+    "test-backwards": "node scripts/test-backwards.mjs"
   },
   "devDependencies": {
-    "@abaplint/cli": "^2.119.46"
+    "@abaplint/cli": "^2.119.46",
+    "@abaplint/core": "^2.120.145"
   }
 }

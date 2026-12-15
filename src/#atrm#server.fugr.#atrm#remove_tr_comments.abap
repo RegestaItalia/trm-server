@@ -1,4 +1,4 @@
-FUNCTION /ATRM/REMOVE_TR_COMMENTS.
+FUNCTION /atrm/remove_tr_comments.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
@@ -11,10 +11,10 @@ FUNCTION /ATRM/REMOVE_TR_COMMENTS.
   PERFORM check_auth.
 
   TRY.
-      CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
       go_transport->remove_comments( object = object ).
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

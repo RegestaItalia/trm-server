@@ -12,11 +12,8 @@ FUNCTION /atrm/get_transport_layer.
 
   TRY.
       CALL METHOD ('/ATRM/CL_UTILITIES')=>('GET_DEFAULT_TRANSPORT_LAYER')
-        IMPORTING
-          layer = layer
-      .
+        IMPORTING layer = layer.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

@@ -1,0 +1,27 @@
+name: SAP_BASIS 700 compatibility
+
+# Every change must still import on SAP_BASIS 700 SP12 (see AGENTS.md).
+# abaplint v700 alone misses several 7.00 breakers, so scripts/check-abap700.mjs runs too.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install abaplint
+        run: npm ci
+
+      - name: abaplint (syntax v700) + 7.00 compatibility check
+        run: npm run lint

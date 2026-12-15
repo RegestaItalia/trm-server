@@ -1,11 +1,13 @@
 CLASS /atrm/cl_object_sapc DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     METHODS append_icf_service
       IMPORTING path         TYPE string
@@ -13,9 +15,7 @@ CLASS /atrm/cl_object_sapc DEFINITION
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_sapc IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lr_application TYPE REF TO data,
@@ -35,7 +35,8 @@ CLASS /atrm/cl_object_sapc IMPLEMENTATION.
         ASSIGN lr_application->* TO <ls_application>.
         CONCATENATE `APPLICATION_ID = '` me->key-obj_name
           `' AND VERSION = 'A'` INTO lv_where.
-        SELECT SINGLE * FROM (lv_table)
+        SELECT SINGLE *
+          FROM (lv_table)
           INTO <ls_application>
           WHERE (lv_where).
         CHECK sy-subrc = 0.
@@ -45,11 +46,9 @@ CLASS /atrm/cl_object_sapc IMPLEMENTATION.
           lv_class_name = <lv_value>.
           TRY.
               CALL METHOD get_tadir_dependency
-                EXPORTING
-                  object     = 'CLAS'
-                  obj_name   = lv_class_name
-                RECEIVING
-                  dependency = ls_dependency.
+                EXPORTING object     = 'CLAS'
+                          obj_name   = lv_class_name
+                RECEIVING dependency = ls_dependency.
               APPEND ls_dependency TO dependencies.
             CATCH cx_root.
               " optional dependency may not exist in the target system
@@ -60,15 +59,15 @@ CLASS /atrm/cl_object_sapc IMPLEMENTATION.
         ASSIGN COMPONENT 'PATH' OF STRUCTURE <ls_application> TO <lv_value>.
         IF sy-subrc = 0 AND <lv_value> IS NOT INITIAL.
           lv_path_str = <lv_value>.
-          append_icf_service(
-            EXPORTING path         = lv_path_str
-            CHANGING  dependencies = dependencies ).
+          append_icf_service( EXPORTING path         = lv_path_str
+                              CHANGING  dependencies = dependencies ).
         ENDIF.
       CATCH cx_root.
         " optional ABAP push channel API may not exist in the target system
     ENDTRY.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
 
@@ -108,12 +107,12 @@ CLASS /atrm/cl_object_sapc IMPLEMENTATION.
         lv_key(15) = lv_last_name.
         lv_key+15(25) = lv_last_par.
         CALL METHOD get_tadir_dependency
-          EXPORTING object = 'SICF' obj_name = lv_key
+          EXPORTING object     = 'SICF'
+                    obj_name   = lv_key
           RECEIVING dependency = ls_dependency.
         APPEND ls_dependency TO dependencies.
       CATCH cx_root.
         " optional ICF service may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

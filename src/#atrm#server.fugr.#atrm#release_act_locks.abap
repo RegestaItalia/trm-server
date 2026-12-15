@@ -2,7 +2,7 @@ FUNCTION /atrm/release_act_locks.
 *"----------------------------------------------------------------------
 *"*"Local Interface:
 *"  IMPORTING
-*"     VALUE(OWNER_TOKEN) TYPE  SYSUUID_C32
+*"     VALUE(OWNER_TOKEN) TYPE  /ATRM/ACT_LOCK_OWNER_TOKEN
 *"     VALUE(KEYS) TYPE  /ATRM/ACT_LOCK_T
 *"  EXCEPTIONS
 *"      TRM_RFC_UNAUTHORIZED
@@ -12,9 +12,8 @@ FUNCTION /atrm/release_act_locks.
   PERFORM check_auth.
   TRY.
       CALL METHOD ('/ATRM/CL_ACTION_LOCK')=>('RELEASE')
-        EXPORTING
-          it_keys = keys
-          iv_owner_token = owner_token.
+        EXPORTING it_keys        = keys
+                  iv_owner_token = owner_token.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.

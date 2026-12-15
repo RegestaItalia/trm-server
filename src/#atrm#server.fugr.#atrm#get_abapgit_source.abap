@@ -18,16 +18,13 @@ FUNCTION /atrm/get_abapgit_source.
   TRY.
       DATA ser_objects TYPE /atrm/cl_abapgit=>tyt_ser_objs.
       CALL METHOD ('/ATRM/CL_ABAPGIT')=>('SERIALIZE')
-        EXPORTING
-          devclass = devclass
-        IMPORTING
-          zip      = zip
-          objects  = ser_objects[].
+        EXPORTING devclass = devclass
+        IMPORTING zip      = zip
+                  objects  = ser_objects[].
       CALL TRANSFORMATION id
-      SOURCE objects = ser_objects
-      RESULT XML objects.
+           SOURCE objects = ser_objects
+           RESULT XML objects.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

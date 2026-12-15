@@ -1,24 +1,25 @@
 CLASS /atrm/cl_object_sfpi DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
     METHODS append_type
       IMPORTING type_name    TYPE string
       CHANGING  dependencies TYPE /atrm/object_dependency_t.
+
     METHODS append_function
       IMPORTING function_name TYPE string
       CHANGING  dependencies  TYPE /atrm/object_dependency_t.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_sfpi IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lv_name    TYPE string,
@@ -46,7 +47,7 @@ CLASS /atrm/cl_object_sfpi IMPLEMENTATION.
           SELECT SINGLE ('INTERFACE') FROM (lv_table) INTO lv_raw WHERE (lv_where).
         ENDIF.
         CHECK lv_raw IS NOT INITIAL.
-        lv_xml = cl_abap_codepage=>convert_from( lv_raw ).
+        lv_xml = utf8_to_string( lv_raw ).
       CATCH cx_root.
         RETURN.
     ENDTRY.
@@ -57,24 +58,23 @@ CLASS /atrm/cl_object_sfpi IMPLEMENTATION.
       READ TABLE <ls_result>-submatches ASSIGNING <ls_submatch> INDEX 1.
       CHECK sy-subrc = 0.
       lv_value = lv_xml+<ls_submatch>-offset(<ls_submatch>-length).
-      append_type(
-        EXPORTING type_name    = lv_value
-        CHANGING  dependencies = dependencies ).
+      append_type( EXPORTING type_name    = lv_value
+                   CHANGING  dependencies = dependencies ).
     ENDLOOP.
 
     " Function modules called from initialization code and form routines
     FIND ALL OCCURRENCES OF REGEX `CALL\s+FUNCTION\s+(&apos;|')([^'&]+)` IN lv_xml
-      IGNORING CASE RESULTS lt_results.
+         IGNORING CASE RESULTS lt_results.
     LOOP AT lt_results ASSIGNING <ls_result>.
       READ TABLE <ls_result>-submatches ASSIGNING <ls_submatch> INDEX 2.
       CHECK sy-subrc = 0.
       lv_value = lv_xml+<ls_submatch>-offset(<ls_submatch>-length).
-      append_function(
-        EXPORTING function_name = lv_value
-        CHANGING  dependencies  = dependencies ).
+      append_function( EXPORTING function_name = lv_value
+                       CHANGING  dependencies  = dependencies ).
     ENDLOOP.
 
-    SORT dependencies BY tabname tabkey.
+    SORT dependencies BY tabname
+                         tabkey.
     DELETE ADJACENT DUPLICATES FROM dependencies COMPARING tabname tabkey.
   ENDMETHOD.
 
@@ -103,7 +103,8 @@ CLASS /atrm/cl_object_sfpi IMPLEMENTATION.
       TRY.
           CLEAR ls_dependency.
           CALL METHOD get_tadir_dependency
-            EXPORTING object = lv_type obj_name = lv_object
+            EXPORTING object     = lv_type
+                      obj_name   = lv_object
             RECEIVING dependency = ls_dependency.
           APPEND ls_dependency TO dependencies.
           RETURN.
@@ -115,7 +116,7 @@ CLASS /atrm/cl_object_sfpi IMPLEMENTATION.
     TRY.
         CLEAR ls_dependency.
         CALL METHOD get_cds_dependency
-          EXPORTING entity = lv_object
+          EXPORTING entity     = lv_object
           IMPORTING dependency = ls_dependency.
         IF ls_dependency IS NOT INITIAL.
           APPEND ls_dependency TO dependencies.
@@ -137,18 +138,16 @@ CLASS /atrm/cl_object_sfpi IMPLEMENTATION.
     REPLACE ALL OCCURRENCES OF `'` IN lv_name WITH `''`.
     CONCATENATE `FUNCNAME = '` lv_name `'` INTO lv_where.
 
-    append_table_dependencies(
-      EXPORTING table_name   = 'V_FDIR'
-                where_clause = lv_where
-                object_field = 'AREA'
-                object_type  = 'FUGR'
-      CHANGING  dependencies = dependencies ).
-    append_table_dependencies(
-      EXPORTING table_name   = 'V_FDIR'
-                where_clause = lv_where
-                object_field = 'FUNCNAME'
-                object_type  = 'FUNC'
-      CHANGING  dependencies = dependencies ).
+    append_table_dependencies( EXPORTING table_name   = 'V_FDIR'
+                                         where_clause = lv_where
+                                         object_field = 'AREA'
+                                         object_type  = 'FUGR'
+                               CHANGING  dependencies = dependencies ).
+    append_table_dependencies( EXPORTING table_name   = 'V_FDIR'
+                                         where_clause = lv_where
+                                         object_field = 'FUNCNAME'
+                                         object_type  = 'FUNC'
+                               CHANGING  dependencies = dependencies ).
   ENDMETHOD.
-
 ENDCLASS.
+

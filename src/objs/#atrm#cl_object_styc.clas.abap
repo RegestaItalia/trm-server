@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_styc DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_styc IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lr_table      TYPE REF TO data,
@@ -42,7 +42,7 @@ CLASS /atrm/cl_object_styc IMPLEMENTATION.
           CHECK <lv_cds> IS NOT INITIAL.
           CLEAR ls_dependency.
           CALL METHOD get_cds_dependency
-            EXPORTING entity = <lv_cds>
+            EXPORTING entity     = <lv_cds>
             IMPORTING dependency = ls_dependency.
           IF ls_dependency IS NOT INITIAL.
             APPEND ls_dependency TO dependencies.
@@ -52,5 +52,4 @@ CLASS /atrm/cl_object_styc IMPLEMENTATION.
         " optional SAC repository tables may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

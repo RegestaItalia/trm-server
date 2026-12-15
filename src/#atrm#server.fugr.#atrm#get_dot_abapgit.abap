@@ -14,11 +14,8 @@ FUNCTION /atrm/get_dot_abapgit.
   PERFORM check_auth.
 
   TRY.
-      dot_abapgit = /atrm/cl_abapgit=>get_dot_abapgit(
-          devclass    = devclass
-      ).
+      dot_abapgit = /atrm/cl_abapgit=>get_dot_abapgit( devclass = devclass ).
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

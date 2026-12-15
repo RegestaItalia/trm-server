@@ -4,15 +4,15 @@ CLASS /atrm/cl_senvi_incl DEFINITION
   CREATE PUBLIC.
 
   PUBLIC SECTION.
+
   PROTECTED SECTION.
     METHODS determine REDEFINITION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_senvi_incl IMPLEMENTATION.
-
   METHOD determine.
     " empty implementation
     " object is most of the times the PROG name
@@ -20,5 +20,4 @@ CLASS /atrm/cl_senvi_incl IMPLEMENTATION.
     " needs more testing if needed
     " to test -> ABAP object make INCL entries
   ENDMETHOD.
-
 ENDCLASS.

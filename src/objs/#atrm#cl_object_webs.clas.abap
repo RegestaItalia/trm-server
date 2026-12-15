@@ -1,18 +1,18 @@
 CLASS /atrm/cl_object_webs DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_webs IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
       lr_uses       TYPE REF TO data,
@@ -34,9 +34,11 @@ CLASS /atrm/cl_object_webs IMPLEMENTATION.
     REPLACE ALL OCCURRENCES OF '''' IN lv_name WITH ''''''.
     CONCATENATE 'WSNAME = ''' lv_name '''' INTO lv_where.
     CALL METHOD append_table_dependencies
-      EXPORTING table_name = 'WSHEADER' where_clause = lv_where
-                object_field = 'VINAME' object_type = 'WEBI'
-      CHANGING dependencies = dependencies.
+      EXPORTING table_name   = 'WSHEADER'
+                where_clause = lv_where
+                object_field = 'VINAME'
+                object_type  = 'WEBI'
+      CHANGING  dependencies = dependencies.
 
     TRY.
         lv_table = 'SOTR_USE'.
@@ -64,7 +66,8 @@ CLASS /atrm/cl_object_webs IMPLEMENTATION.
 
           CLEAR ls_dependency.
           CALL METHOD get_tadir_dependency
-            EXPORTING object = 'SOTR' obj_name = <lv_package>
+            EXPORTING object     = 'SOTR'
+                      obj_name   = <lv_package>
             RECEIVING dependency = ls_dependency.
           IF ls_dependency IS NOT INITIAL.
             APPEND ls_dependency TO dependencies.
@@ -74,5 +77,4 @@ CLASS /atrm/cl_object_webs IMPLEMENTATION.
         " optional OTR repository tables may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

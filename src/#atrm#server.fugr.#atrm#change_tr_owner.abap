@@ -12,13 +12,11 @@ FUNCTION /atrm/change_tr_owner.
   PERFORM check_auth.
 
   TRY.
-    CREATE OBJECT go_transport EXPORTING trkorr = trkorr.
-    CALL METHOD go_transport->set_owner
-      EXPORTING
-        user = new_owner
-    .
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      CREATE OBJECT go_transport
+        EXPORTING trkorr = trkorr.
+      CALL METHOD go_transport->set_owner
+        EXPORTING user = new_owner.
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

@@ -19,23 +19,18 @@ FUNCTION /atrm/set_install_devc.
   PERFORM check_auth.
 
   TRY.
-    IF package IS SUPPLIED.
-      CREATE OBJECT lo_utilities.
-      CALL METHOD lo_utilities->restore_install_metadata
-        EXPORTING
-          package        = package
-          package_exists = package_exists
-          installdevc    = installdevc[]
-          installtr      = installtr[]
-      .
-    ELSE.
-      CALL METHOD ('/ATRM/CL_UTILITIES')=>('ADD_INSTALL_DEVCLASS')
-        EXPORTING
-          installdevc = installdevc[]
-      .
-    ENDIF.
-  CATCH /atrm/cx_exception INTO go_exc.
-    PERFORM handle_exception.
+      IF package IS SUPPLIED.
+        CREATE OBJECT lo_utilities.
+        CALL METHOD lo_utilities->restore_install_metadata
+          EXPORTING package        = package
+                    package_exists = package_exists
+                    installdevc    = installdevc[]
+                    installtr      = installtr[].
+      ELSE.
+        CALL METHOD ('/ATRM/CL_UTILITIES')=>('ADD_INSTALL_DEVCLASS')
+          EXPORTING installdevc = installdevc[].
+      ENDIF.
+    CATCH /atrm/cx_exception INTO go_exc.
+      PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.

@@ -34,8 +34,8 @@
 *******************************************************************
 *   System-defined Include-files.                                 *
 *******************************************************************
-  INCLUDE /ATRM/LSERVERTOP.                  " Global Declarations
-  INCLUDE /ATRM/LSERVERUXX.                  " Function Modules
+  INCLUDE /atrm/lservertop.                  " Global Declarations
+  INCLUDE /atrm/lserveruxx.                  " Function Modules
 
 *******************************************************************
 *   User-defined Include-files (if necessary).                    *
@@ -47,4 +47,4 @@
 * INCLUDE /ATRM/LSERVERP...                  " Local class implement.
 * INCLUDE /ATRM/LSERVERT99.                  " ABAP Unit tests
 
-INCLUDE /ATRM/F01.
+  INCLUDE /atrm/f01.

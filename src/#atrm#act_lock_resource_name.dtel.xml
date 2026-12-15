@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Aktionssperre: Ressourcenname</DDTEXT>
+     <REPTEXT>Ressource</REPTEXT>
+     <SCRTEXT_S>Name</SCRTEXT_S>
+     <SCRTEXT_M>Ressource</SCRTEXT_M>
+     <SCRTEXT_L>Ressourcenname</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Verrou d&apos;action TRM : nom de la ressource</DDTEXT>
+     <REPTEXT>Ressource</REPTEXT>
+     <SCRTEXT_S>Ressour.</SCRTEXT_S>
+     <SCRTEXT_M>Ressource</SCRTEXT_M>
+     <SCRTEXT_L>Nom de ressource</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Blocco azione TRM: nome della risorsa</DDTEXT>
+     <REPTEXT>Nome risorsa</REPTEXT>
+     <SCRTEXT_S>Risorsa</SCRTEXT_S>
+     <SCRTEXT_M>Nome risorsa</SCRTEXT_M>
+     <SCRTEXT_L>Nome risorsa</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

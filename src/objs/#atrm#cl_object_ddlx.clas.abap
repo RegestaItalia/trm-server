@@ -1,16 +1,18 @@
 CLASS /atrm/cl_object_ddlx DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
-    TYPES: ty_ddlx_name       TYPE c LENGTH 40,
-           ty_entity_name     TYPE c LENGTH 40,
-           ty_variant_name    TYPE c LENGTH 40,
-           ty_annotation_name TYPE c LENGTH 240,
+    TYPES: ty_ddlx_name        TYPE c LENGTH 40,
+           ty_entity_name      TYPE c LENGTH 40,
+           ty_variant_name     TYPE c LENGTH 40,
+           ty_annotation_name  TYPE c LENGTH 240,
            ty_annotation_value TYPE c LENGTH 1300.
 
     TYPES:
@@ -27,47 +29,33 @@ CLASS /atrm/cl_object_ddlx DEFINITION
       tyt_annotation TYPE STANDARD TABLE OF ty_annotation WITH DEFAULT KEY.
 
     METHODS add_tadir_dependency
-      IMPORTING
-        iv_object       TYPE any
-        iv_obj_name     TYPE any
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t.
+      IMPORTING iv_object       TYPE any
+                iv_obj_name     TYPE any
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t.
 
     METHODS add_entity_dependency
-      IMPORTING
-        iv_entity       TYPE any
-      CHANGING
-        ct_dependencies TYPE /atrm/object_dependency_t.
+      IMPORTING iv_entity       TYPE any
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t.
 
     CLASS-METHODS map_entity_to_ddls
-      IMPORTING
-        iv_entity          TYPE any
-      RETURNING
-        VALUE(rv_ddls_name) TYPE ty_ddlx_name.
+      IMPORTING iv_entity           TYPE any
+      RETURNING VALUE(rv_ddls_name) TYPE ty_ddlx_name.
 
     METHODS read_runtime_header
-      IMPORTING
-        iv_ddlx_name     TYPE ty_ddlx_name
-      RETURNING
-        VALUE(rs_header) TYPE ty_runtime_header.
+      IMPORTING iv_ddlx_name     TYPE ty_ddlx_name
+      RETURNING VALUE(rs_header) TYPE ty_runtime_header.
 
     METHODS add_annotation_dependencies
-      IMPORTING
-        iv_ddlx_name     TYPE ty_ddlx_name
-      CHANGING
-        ct_dependencies  TYPE /atrm/object_dependency_t.
+      IMPORTING iv_ddlx_name    TYPE ty_ddlx_name
+      CHANGING  ct_dependencies TYPE /atrm/object_dependency_t.
 
     CLASS-METHODS normalize_literal
-      IMPORTING
-        iv_value        TYPE any
-      RETURNING
-        VALUE(rv_value) TYPE string.
+      IMPORTING iv_value        TYPE any
+      RETURNING VALUE(rv_value) TYPE string.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA: lv_ddlx_name TYPE ty_ddlx_name,
           ls_header    TYPE ty_runtime_header.
@@ -76,36 +64,22 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
         lv_ddlx_name = me->key-obj_name.
 
         CALL METHOD read_runtime_header
-          EXPORTING
-            iv_ddlx_name = lv_ddlx_name
-          RECEIVING
-            rs_header    = ls_header.
+          EXPORTING iv_ddlx_name = lv_ddlx_name
+          RECEIVING rs_header    = ls_header.
 
         IF ls_header-extended_artifact IS NOT INITIAL.
-          add_entity_dependency(
-            EXPORTING
-              iv_entity       = ls_header-extended_artifact
-            CHANGING
-              ct_dependencies = dependencies
-          ).
+          add_entity_dependency( EXPORTING iv_entity       = ls_header-extended_artifact
+                                 CHANGING  ct_dependencies = dependencies ).
         ENDIF.
 
         IF ls_header-variant IS NOT INITIAL.
-          add_tadir_dependency(
-            EXPORTING
-              iv_object       = 'DDLV'
-              iv_obj_name     = ls_header-variant
-            CHANGING
-              ct_dependencies = dependencies
-          ).
+          add_tadir_dependency( EXPORTING iv_object       = 'DDLV'
+                                          iv_obj_name     = ls_header-variant
+                                CHANGING  ct_dependencies = dependencies ).
         ENDIF.
 
-        add_annotation_dependencies(
-          EXPORTING
-            iv_ddlx_name     = lv_ddlx_name
-          CHANGING
-            ct_dependencies  = dependencies
-        ).
+        add_annotation_dependencies( EXPORTING iv_ddlx_name    = lv_ddlx_name
+                                     CHANGING  ct_dependencies = dependencies ).
       CATCH cx_root.
         " DDLX is optional. Missing DDLX repository objects must not prevent
         " this class from being used on systems without metadata extensions.
@@ -120,17 +94,13 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
 
     CLEAR ls_dependency.
     TRY.
-        get_tadir_dependency(
-          EXPORTING
-            object     = iv_object
-            obj_name   = iv_obj_name
-          RECEIVING
-            dependency = ls_dependency
-        ).
+        get_tadir_dependency( EXPORTING object     = iv_object
+                                        obj_name   = iv_obj_name
+                              RECEIVING dependency = ls_dependency ).
         READ TABLE ct_dependencies
-          WITH KEY tabname = 'TADIR'
-                   tabkey  = ls_dependency-tabkey
-          TRANSPORTING NO FIELDS.
+             WITH KEY tabname = 'TADIR'
+                      tabkey  = ls_dependency-tabkey
+             TRANSPORTING NO FIELDS.
         IF sy-subrc <> 0.
           APPEND ls_dependency TO ct_dependencies.
         ENDIF.
@@ -151,7 +121,7 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
           INTO rv_ddls_name
           WHERE objectname EQ iv_entity
             AND objecttype EQ 'STOB'
-            AND state EQ 'A'.
+            AND state      EQ 'A'.
       CATCH cx_root.
         CLEAR rv_ddls_name.
     ENDTRY.
@@ -165,21 +135,15 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
     lv_entity = iv_entity.
 
     CALL METHOD map_entity_to_ddls
-      EXPORTING
-        iv_entity    = lv_entity
-      RECEIVING
-        rv_ddls_name = lv_ddls_name.
+      EXPORTING iv_entity    = lv_entity
+      RECEIVING rv_ddls_name = lv_ddls_name.
     IF lv_ddls_name IS INITIAL.
       lv_ddls_name = lv_entity.
     ENDIF.
 
-    add_tadir_dependency(
-      EXPORTING
-        iv_object       = 'DDLS'
-        iv_obj_name     = lv_ddls_name
-      CHANGING
-        ct_dependencies = ct_dependencies
-    ).
+    add_tadir_dependency( EXPORTING iv_object       = 'DDLS'
+                                    iv_obj_name     = lv_ddls_name
+                          CHANGING  ct_dependencies = ct_dependencies ).
   ENDMETHOD.
 
   METHOD read_runtime_header.
@@ -207,10 +171,8 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
           lv_method_name = 'GET_EXTENDED_ENTITY'.
           CREATE OBJECT lo_provider TYPE (lv_class_name).
           CALL METHOD lo_provider->(lv_method_name)
-            EXPORTING
-              i_ddlxname     = iv_ddlx_name
-            RECEIVING
-              r_entityname   = rs_header-extended_artifact.
+            EXPORTING i_ddlxname   = iv_ddlx_name
+            RECEIVING r_entityname = rs_header-extended_artifact.
         CATCH cx_root.
           CLEAR rs_header.
       ENDTRY.
@@ -264,13 +226,9 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
 
     CHECK iv_ddlx_name IS NOT INITIAL.
 
-    add_tadir_dependency(
-      EXPORTING
-        iv_object       = 'DDLA'
-        iv_obj_name     = 'METADATA'
-      CHANGING
-        ct_dependencies = ct_dependencies
-    ).
+    add_tadir_dependency( EXPORTING iv_object       = 'DDLA'
+                                    iv_obj_name     = 'METADATA'
+                          CHANGING  ct_dependencies = ct_dependencies ).
 
     lv_table_name = 'DDLX_RT_DATA'.
     TRY.
@@ -286,8 +244,7 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
         lv_factory_class = 'CL_CDS_ANNOTATION_DEFS_FACTORY'.
         lv_factory_method = 'CREATE_BUFFERED_ANNO_DEFS'.
         CALL METHOD (lv_factory_class)=>(lv_factory_method)
-          RECEIVING
-            r_result = lo_definitions.
+          RECEIVING r_result = lo_definitions.
 
         lv_type_name = 'IF_CDS_ANNOTATION_TYPES=>TY_ANNOTATION_DATA'.
         CREATE DATA lr_definition TYPE (lv_type_name).
@@ -299,36 +256,27 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
 
     LOOP AT lt_annotations INTO ls_annotation.
       lv_annotation_name = ls_annotation-name.
-      CLEAR: lv_root_name, lv_remainder.
+      CLEAR: lv_root_name,
+             lv_remainder.
       SPLIT lv_annotation_name AT '.' INTO lv_root_name lv_remainder.
       IF lv_root_name IS NOT INITIAL.
-        add_tadir_dependency(
-          EXPORTING
-            iv_object       = 'DDLA'
-            iv_obj_name     = lv_root_name
-          CHANGING
-            ct_dependencies = ct_dependencies
-        ).
+        add_tadir_dependency( EXPORTING iv_object       = 'DDLA'
+                                        iv_obj_name     = lv_root_name
+                              CHANGING  ct_dependencies = ct_dependencies ).
       ENDIF.
 
       CALL METHOD normalize_literal
-        EXPORTING
-          iv_value = ls_annotation-value
-        RECEIVING
-          rv_value = lv_value.
+        EXPORTING iv_value = ls_annotation-value
+        RECEIVING rv_value = lv_value.
       CHECK lv_value IS NOT INITIAL.
 
       lv_value_upper = lv_value.
       TRANSLATE lv_value_upper TO UPPER CASE.
       IF lv_value_upper CP 'ABAP:*'.
         lv_class_name = lv_value+5.
-        add_tadir_dependency(
-          EXPORTING
-            iv_object       = 'CLAS'
-            iv_obj_name     = lv_class_name
-          CHANGING
-            ct_dependencies = ct_dependencies
-        ).
+        add_tadir_dependency( EXPORTING iv_object       = 'CLAS'
+                                        iv_obj_name     = lv_class_name
+                              CHANGING  ct_dependencies = ct_dependencies ).
       ENDIF.
 
       CLEAR lv_definition_type.
@@ -336,13 +284,11 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
         TRY.
             CLEAR <ls_definition>.
             CALL METHOD lo_definitions->('GET_ANNOTATION')
-              EXPORTING
-                i_annotation_name = lv_annotation_name
-              RECEIVING
-                r_result          = <ls_definition>.
+              EXPORTING i_annotation_name = lv_annotation_name
+              RECEIVING r_result          = <ls_definition>.
             UNASSIGN <lv_definition_type>.
             ASSIGN COMPONENT 'TYPE' OF STRUCTURE <ls_definition>
-              TO <lv_definition_type>.
+                   TO <lv_definition_type>.
             IF sy-subrc EQ 0.
               lv_definition_type = <lv_definition_type>.
             ENDIF.
@@ -354,54 +300,36 @@ CLASS /atrm/cl_object_ddlx IMPLEMENTATION.
       lv_definition_upper = lv_definition_type.
       TRANSLATE lv_definition_upper TO UPPER CASE.
       IF lv_definition_upper EQ 'ENTITYREF'.
-        add_entity_dependency(
-          EXPORTING
-            iv_entity       = lv_value
-          CHANGING
-            ct_dependencies = ct_dependencies
-        ).
-      ELSEIF lv_definition_upper EQ 'ELEMENTREF'
-          OR lv_definition_upper EQ 'KEYELEMENTREF'
-          OR lv_definition_upper EQ 'ASSOCIATIONREF'
-          OR lv_definition_upper EQ 'PARAMETERREF'.
-        CLEAR: lv_reference_entity, lv_reference_rest.
+        add_entity_dependency( EXPORTING iv_entity       = lv_value
+                               CHANGING  ct_dependencies = ct_dependencies ).
+      ELSEIF    lv_definition_upper EQ 'ELEMENTREF'
+             OR lv_definition_upper EQ 'KEYELEMENTREF'
+             OR lv_definition_upper EQ 'ASSOCIATIONREF'
+             OR lv_definition_upper EQ 'PARAMETERREF'.
+        CLEAR: lv_reference_entity,
+               lv_reference_rest.
         SPLIT lv_value AT '.' INTO lv_reference_entity lv_reference_rest.
         IF lv_reference_rest IS NOT INITIAL.
-          add_entity_dependency(
-            EXPORTING
-              iv_entity       = lv_reference_entity
-            CHANGING
-              ct_dependencies = ct_dependencies
-          ).
+          add_entity_dependency( EXPORTING iv_entity       = lv_reference_entity
+                                 CHANGING  ct_dependencies = ct_dependencies ).
         ENDIF.
       ELSEIF lv_annotation_name CP '*.ENTITY.NAME'.
         " Fallback for releases without the annotation definition API.
-        add_entity_dependency(
-          EXPORTING
-            iv_entity       = lv_value
-          CHANGING
-            ct_dependencies = ct_dependencies
-        ).
+        add_entity_dependency( EXPORTING iv_entity       = lv_value
+                               CHANGING  ct_dependencies = ct_dependencies ).
       ELSEIF lv_definition_upper IS INITIAL.
         " Older releases may have DDLX runtime data but no annotation
         " definition API. Only accept values that map to a real CDS source.
         CALL METHOD map_entity_to_ddls
-          EXPORTING
-            iv_entity    = lv_value
-          RECEIVING
-            rv_ddls_name = lv_mapped_ddls.
+          EXPORTING iv_entity    = lv_value
+          RECEIVING rv_ddls_name = lv_mapped_ddls.
         IF lv_mapped_ddls IS NOT INITIAL.
-          add_tadir_dependency(
-            EXPORTING
-              iv_object       = 'DDLS'
-              iv_obj_name     = lv_mapped_ddls
-            CHANGING
-              ct_dependencies = ct_dependencies
-          ).
+          add_tadir_dependency( EXPORTING iv_object       = 'DDLS'
+                                          iv_obj_name     = lv_mapped_ddls
+                                CHANGING  ct_dependencies = ct_dependencies ).
         ENDIF.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.
-
 ENDCLASS.
 

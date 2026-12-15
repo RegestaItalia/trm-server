@@ -11,6 +11,1116 @@
     <FIXPT>X</FIXPT>
     <UNICODE>X</UNICODE>
    </VSEOCLASS>
+   <LINES>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Purpose</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>This class is the TRM runtime that runs post activities. This document</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>does not describe how the class works internally. It explains how to</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>develop a new post activity class that TRM can run after a package</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>install. It is written for ABAP developers and for AI agents asked to</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>create a post activity.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>Do not call this class or change it to add a post activity. A post</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>activity is a separate class of its own; TRM finds it by name.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>What a post activity is</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>A post activity is an ABAP class that TRM runs on the target system</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>after it has imported a TRM package. The publisher lists it in the</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>manifest (property postActivities) when publishing the package, with a</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>class name and a list of parameters.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>Typical uses: client-dependent customizing, cache cleanup or refresh,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>profile or role regeneration, activation of SICF services.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>During trm install, post activities run after the import and after the</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>landscape transport is created, but before the landscape transport is</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>released and before the package is recorded as installed. For each post</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>activity TRM calls function module /ATRM/EXECUTE_POST_ACTIVITY (RFC)</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>twice:</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>PRE: the pre-check. It decides whether the activity must run.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>EXECUTE: the activity itself. It is called only if PRE returned EXECUTE</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>= &apos;X&apos;, or if the class has no PRE method.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Checklist for a new post activity</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Create a class: PUBLIC, FINAL, CREATE PUBLIC. Give it a meaningful</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>description: TRM shows it in the install log and in the post activity</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>value help.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Add the public constant TRM_PA TYPE flag VALUE &apos;X&apos;.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Add the public static method EXECUTE (mandatory).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Add the public static method PRE (recommended) to skip the work when it</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>is already done.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Use only elementary IMPORTING parameters for the manifest values, plus</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>the optional EXPORTING parameters MESSAGES and (PRE only) EXECUTE.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Report the outcome in MESSAGES and raise /ATRM/CX_EXCEPTION on failure.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Ship the class in the TRM package itself, or in a TRM package declared</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>as a dependency. Otherwise the class does not exist on the target system</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>and the activity fails (&quot;Class ... doesn&apos;t exist&quot;). The publish warns</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>about post activity classes that are not shipped.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>N1</TDFORMAT>
+     <TDLINE>Test PRE and EXECUTE on a development system (SE24 test, or a TRM</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>install of the package) before publishing.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>The constant TRM_PA</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>Only classes with this constant are post activities. TRM also uses it to</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>find post activities for the value help in TRM clients.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>CONSTANTS trm_pa TYPE flag VALUE &apos;X&apos;. &quot;#EC NOTEXT</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>It must be in the PUBLIC SECTION.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The name must be TRM_PA.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The type must be the data element FLAG. TYPE abap_bool, TYPE c or TYPE</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>char1 are rejected.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The value must be &apos;X&apos;.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>If any of these rules is not met, TRM stops with &quot;Post Activity &lt;(&gt;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>=</TDFORMAT>
+     <TDLINE>&lt;&lt;)&gt;class&gt; not found&quot;.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>The method EXECUTE (mandatory)</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>EXECUTE does the work. It must be a public static method (CLASS-METHODS</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>execute) named exactly EXECUTE.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>CLASS-METHODS execute</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> IMPORTING !param_1  TYPE &lt;(&gt;&lt;&lt;)&gt;elementary type&gt;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>           !param_2  TYPE &lt;(&gt;&lt;&lt;)&gt;elementary type&gt; OPTIONAL</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> EXPORTING !messages TYPE /atrm/symsg_tab</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> RAISING   /atrm/cx_exception.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>Signature rules (they apply to PRE too):</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Every manifest parameter is an IMPORTING parameter with the same name.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>IMPORTING parameters must have an elementary type (C, N, D, T, I, P,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>STRING, or a data element of such a type). Structures, tables and</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>references are rejected (&quot;Only elementary data is supported&quot;).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>An IMPORTING parameter that is not OPTIONAL must be passed in the</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>manifest, otherwise TRM stops with &quot;Obligatory parameter &lt;(&gt;&lt;&lt;)&gt;name&gt;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>missing&quot;. Make a parameter OPTIONAL when it has a sensible default.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>EXPORTING MESSAGES TYPE /atrm/symsg_tab is optional. The messages are</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>shown in the install log. The type must be exactly /ATRM/SYMSG_TAB: a</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>parameter MESSAGES of another type (for example SYMSG_TAB) is not filled</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>back, and its messages are lost.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Do not add other EXPORTING, CHANGING or RETURNING parameters. TRM does</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>not pass them, and a manifest parameter with the same name as one of</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>them is rejected (&quot;Unexpected parameter&quot;).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Declare RAISING /atrm/cx_exception (or another class-based exception) to</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>report a failure.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>The method PRE (optional, recommended)</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>PRE checks whether EXECUTE needs to run. Use it to make the activity</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>safe to repeat: when the work is already done (node already active,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>value already set), return EXECUTE initial and TRM skips the activity.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>CLASS-METHODS pre</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> IMPORTING !param_1  TYPE &lt;(&gt;&lt;&lt;)&gt;elementary type&gt;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> EXPORTING !execute  TYPE flag</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>           !messages TYPE /atrm/symsg_tab</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> RAISING   /atrm/cx_exception.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>It must be a public static method named exactly PRE.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>It must have EXPORTING EXECUTE TYPE flag. Set it to &apos;X&apos; to run EXECUTE;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>leave it initial to skip. If PRE exists without an EXECUTE parameter (or</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>with another type), EXECUTE never runs.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Start with CLEAR execute.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>If the class has no PRE method, EXECUTE always runs.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>PRE receives the same manifest parameters as EXECUTE. It may declare</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>only the ones it needs; the other manifest parameters are ignored. The</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>same signature rules apply: a non-optional parameter missing in the</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>manifest makes PRE fail.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>MESSAGES is optional, as for EXECUTE. Its messages are shown in the log.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>PRE must only read. Never change data in PRE.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>An exception raised in PRE fails the activity, and EXECUTE is not</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>called.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Parameters: which values can be passed</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>In the manifest, parameters is a list of name and value pairs, both</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>strings:</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>&quot;postActivities&quot;: [</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> {</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;name&quot;: &quot;ZCL_MY_PA_SET_SETTING&quot;,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;parameters&quot;: [</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     { &quot;name&quot;: &quot;SETTING&quot;, &quot;value&quot;: &quot;MAX_ITEMS&quot; },</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     { &quot;name&quot;: &quot;VALUE&quot;, &quot;value&quot;: &quot;100&quot; }</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   ]</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> }</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/]</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Names are matched to the IMPORTING parameters of PRE and EXECUTE</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>ignoring case and surrounding blanks.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Manifest parameters with no matching IMPORTING parameter are ignored</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>without error. A misspelled name of an OPTIONAL parameter therefore</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>leaves the parameter initial without any warning: check names carefully.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The value is moved into the parameter with the normal ABAP conversion</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>rules. Character values longer than the parameter are truncated. An</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>empty value gives an initial parameter.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>A value that cannot be converted (for example ABC for a parameter of</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>type I) ends in a runtime error (dump), not in a clean message. Prefer</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>character-like parameter types and check the value in the method,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>raising /ATRM/CX_EXCEPTION with a clear text.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Values are text written by the publisher. Never use them unchecked in</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>dynamic SQL, dynamic SUBMIT, dynamic CALL METHOD or CREATE OBJECT: check</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>them against a list of allowed values or against the repository first.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The same class can be listed several times with different parameters.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>Each entry is a separate run, in manifest order.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Document every parameter (ABAP Doc &quot;! @parameter, or the parameter</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>description). TRM clients list the IMPORTING parameters of EXECUTE with</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>these descriptions in the value help, and propose the non-optional ones</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>(with their default value) when the activity is picked.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U2</TDFORMAT>
+     <TDLINE>Placeholder &lt;(&gt;&amp;&lt;)&gt;LANDSCAPE_TRANSPORT&lt;(&gt;&amp;&lt;)&gt;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>When the value of a parameter is exactly &lt;(&gt;&amp;&lt;)&gt;LANDSCAPE_TRANSPORT</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>=</TDFORMAT>
+     <TDLINE>&lt;(&gt;&amp;&lt;)&gt; (the whole value, upper case), TRM replaces it with the number</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>of the landscape transport created by the install. Type the parameter</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>with TRKORR.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>{ &quot;name&quot;: &quot;TRKORR&quot;, &quot;value&quot;: &quot;&lt;(&gt;&amp;&lt;)&gt;LANDSCAPE_TRANSPORT&lt;(&gt;&amp;&lt;)&gt;&quot; }</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The landscape transport is still modifiable when post activities run:</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>TRM releases it afterwards. A post activity can therefore add to it what</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>it creates or changes (for example client-dependent customizing rows),</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>so that the change moves to the following systems with the package.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The value is empty when the install creates no landscape transport:</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>temporary packages ($ packages) and systems without a transport target.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>Handle the empty value (for example skip the recording and return a</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>warning).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>TRM replaces only this exact value. There are no other placeholders, and</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>the placeholder is not replaced when it is part of a longer value.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Messages</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>Fill MESSAGES with rows of /ATRM/SYMSG (MSGTY, MSGID, MSGNO, MSGV1 to</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>MSGV4). TRM reads the message text from the message class in the logon</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>language. Use a message class of the package, or free text:</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>DATA: lv_text    TYPE string,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     ls_message LIKE LINE OF messages.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/L</TDFORMAT>
+     <TDLINE>v_text= &apos;Setting updated&apos;.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/C</TDFORMAT>
+     <TDLINE>l_message_helper=&gt;set_msg_vars_for_clike(lv_text ).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/L</TDFORMAT>
+     <TDLINE>s_message-msgty= &apos;S&apos;.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/A</TDFORMAT>
+     <TDLINE>PPENDls_message TO messages.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Message types: S and I for information, W for warnings, E and A for</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>errors. W, E and A are always shown to the user.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>If EXECUTE returns no messages, TRM logs a generic success line with the</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>class description.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>An E message does not make the activity fail. To report a failure, raise</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>an exception.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Errors</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>Report a failure with:</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>/atrm/cx_exception=&gt;raise(</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> iv_message = &apos;Setting MAX_ITEMS could not be saved&apos;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> iv_reason  = /atrm/cx_exception=&gt;c_reason-pa_exception ).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Any class-based exception raised by PRE or EXECUTE is caught by TRM and</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>shown as a failed post activity with its text.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>A failed post activity does not fail or roll back the install. The</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>package stays installed, the next post activities still run, and the</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>install summary lists the failed activities so that the user completes</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>them by hand. Write the exception text so that the user knows what to</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>do.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>A runtime error (dump) ends the RFC call. TRM then only tells the user</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>to check ST22. Catch what can fail (TRY ... CATCH cx_root) and raise</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>/ATRM/CX_EXCEPTION instead; use reason c_reason-pa_dynamic for failed</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>dynamic calls.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Runtime environment</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The activity runs in an RFC session, with the user and in the client of</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>the TRM connection, and with the authorizations of that user.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>Client-dependent changes reach only that client.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>There is no SAP GUI. No popups (for example POPUP_TO_CONFIRM), CALL</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>SCREEN, selection screens, list output or ALV: they dump with</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>DYNPRO_SEND_IN_BACKGROUND. To run a report use SUBMIT ... WITH</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>SELECTION-TABLE ... EXPORTING LIST TO MEMORY AND RETURN, and check that</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>the report never opens a popup.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>/ATRM/CL_UTILITIES=&gt;APPEND_MESSAGES_FROM_MEMORY can collect its</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>messages.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The work is committed when the RFC call ends. Call COMMIT WORK yourself</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>(or BAPI_TRANSACTION_COMMIT) when you use update function modules or</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>BAPIs.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Post activities run only on the system where trm install ran. Importing</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>the landscape transport into quality or production does not run them. If</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>the work is needed there too, record it in the landscape transport (see</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>&lt;(&gt;&amp;&lt;)&gt;LANDSCAPE_TRANSPORT&lt;(&gt;&amp;&lt;)&gt;) or document it as a manual step.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The user can skip post activities (option --skip-post-activities), and a</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>failed one is only reported. The package must still be usable, or</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>clearly tell what is missing, when an activity did not run.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>When a new release is published, the post activities of the latest</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>release are copied. The activity will run again on every update, so it</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>must be safe to repeat.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>The class runs on every release where the package is installed. Write</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>ABAP that compiles on the oldest supported release, and reach optional</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>SAP APIs dynamically (CALL METHOD (&apos;CLASS&apos;)=&gt;(&apos;METHOD&apos;), CREATE DATA ...</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>TYPE (&apos;NAME&apos;)) inside TRY ... CATCH cx_root, so that the class still</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>activates where they do not exist.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Bad practices</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Creating persistent objects (programs, classes, tables, roles, RFC</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>destinations) or other content that would have to be removed later. Post</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>activities have no rollback and no uninstall: ship objects in the</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>package transports instead.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Activities that are not safe to repeat (adding rows, counters, number</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>ranges) without a PRE check.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Changing anything in PRE.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Dialog code of any kind: popups, screens, lists, confirmations.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Hard-coded environment values (host names, RFC destinations, users,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>clients, paths). Pass them as parameters.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Relying on the post activity to run on downstream systems.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Returning an E message instead of raising an exception, or catching</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>errors and doing nothing: the install then reports success.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Static references to SAP objects that do not exist on every target</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>release.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Using parameter values unchecked in dynamic statements.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Wide, expensive operations when a narrower one is enough (for example</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>invalidating every cache when a parameter can restrict it). Offer an</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>optional parameter to restrict the scope.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Long-running work: the user waits for it during the install. Schedule a</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>background job for heavy work instead.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>A class without description, or parameters without descriptions.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Complete example</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>A post activity that sets a value in customer table ZMY_SETTINGS (key</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>SETTING, field VALUE). PRE skips the activity when the value is already</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>set.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>PE</TDFORMAT>
+     <TDLINE>CLASS zcl_my_pa_set_setting DEFINITION</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> PUBLIC</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> FINAL</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> CREATE PUBLIC.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> PUBLIC SECTION.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   CONSTANTS trm_pa TYPE flag VALUE &apos;X&apos;. &quot;#EC NOTEXT</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;! @parameter setting  | Setting name</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;! @parameter value    | Setting value</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;! @parameter execute  | X = EXECUTE must run</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;! @parameter messages | Messages for the install log</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   CLASS-METHODS pre</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     IMPORTING !setting  TYPE zmy_setting</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>               !value    TYPE zmy_value</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     EXPORTING !execute  TYPE flag</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>               !messages TYPE /atrm/symsg_tab</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     RAISING   /atrm/cx_exception.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;! @parameter setting  | Setting name</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;! @parameter value    | Setting value</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   &quot;! @parameter messages | Messages for the install log</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   CLASS-METHODS execute</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     IMPORTING !setting  TYPE zmy_setting</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>               !value    TYPE zmy_value</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     EXPORTING !messages TYPE /atrm/symsg_tab</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     RAISING   /atrm/cx_exception.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/E</TDFORMAT>
+     <TDLINE>NDCLASS.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/C</TDFORMAT>
+     <TDLINE>LASSzcl_my_pa_set_setting IMPLEMENTATION.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> METHOD pre.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   DATA lv_value TYPE zmy_value.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   CLEAR execute.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   SELECT SINGLE value FROM zmy_settings INTO lv_value</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     WHERE setting = setting.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   IF sy-subrc &lt;(&gt;&lt;&lt;)&gt;&gt; 0 OR lv_value &lt;(&gt;&lt;&lt;)&gt;&gt; value.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     execute = &apos;X&apos;.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   ENDIF.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> ENDMETHOD.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> METHOD execute.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   DATA: ls_row     TYPE zmy_settings,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>         ls_message LIKE LINE OF messages,</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>         lv_text    TYPE string.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   IF setting IS INITIAL.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     /atrm/cx_exception=&gt;raise(</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>       iv_message = &apos;Parameter SETTING is empty&apos;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>       iv_reason  = /atrm/cx_exception=&gt;c_reason-pa_exception ).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   ENDIF.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   ls_row-setting = setting.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   ls_row-value   = value.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   MODIFY zmy_settings FROM ls_row.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   IF sy-subrc &lt;(&gt;&lt;&lt;)&gt;&gt; 0.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     /atrm/cx_exception=&gt;raise(</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>       iv_message = &apos;Setting could not be saved&apos;</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>       iv_reason  = /atrm/cx_exception=&gt;c_reason-pa_exception ).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   ENDIF.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   CONCATENATE &apos;Setting&apos; setting &apos;set to&apos; value</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>     INTO lv_text SEPARATED BY space.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   cl_message_helper=&gt;set_msg_vars_for_clike( lv_text ).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   MOVE-CORRESPONDING sy TO ls_message.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   ls_message-msgty = &apos;S&apos;.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE>   APPEND ls_message TO messages.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/</TDFORMAT>
+     <TDLINE> ENDMETHOD.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>/E</TDFORMAT>
+     <TDLINE>NDCLASS.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>U1</TDFORMAT>
+     <TDLINE>Further information</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+     <TDLINE>TRM documentation: https://docs.trmregistry.com/commons/post_activities/</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>(Post Activities) and https://docs.trmregistry.com/commons/manifest/</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>(manifest, property postActivities).</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>AS</TDFORMAT>
+    </TLINE>
+   </LINES>
   </asx:values>
  </asx:abap>
 </abapGit>

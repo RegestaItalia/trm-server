@@ -18,6 +18,37 @@
     <DTELMASTER>E</DTELMASTER>
     <REFKIND>D</REFKIND>
    </DD04V>
+   <I18N_LANGS>
+    <LANGU>D</LANGU>
+    <LANGU>F</LANGU>
+    <LANGU>I</LANGU>
+   </I18N_LANGS>
+   <DD04_TEXTS>
+    <item>
+     <DDLANGUAGE>D</DDLANGUAGE>
+     <DDTEXT>TRM-Paketname (inkl. Scope)</DDTEXT>
+     <REPTEXT>Paketname</REPTEXT>
+     <SCRTEXT_S>Name</SCRTEXT_S>
+     <SCRTEXT_M>Name</SCRTEXT_M>
+     <SCRTEXT_L>Paketname</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>F</DDLANGUAGE>
+     <DDTEXT>Nom du paquet TRM (scope inclus)</DDTEXT>
+     <REPTEXT>Nom paquet</REPTEXT>
+     <SCRTEXT_S>Nom</SCRTEXT_S>
+     <SCRTEXT_M>Nom</SCRTEXT_M>
+     <SCRTEXT_L>Nom paquet</SCRTEXT_L>
+    </item>
+    <item>
+     <DDLANGUAGE>I</DDLANGUAGE>
+     <DDTEXT>Nome pacchetto TRM (scope incluso)</DDTEXT>
+     <REPTEXT>Nome pacch.</REPTEXT>
+     <SCRTEXT_S>Nome</SCRTEXT_S>
+     <SCRTEXT_M>Nome</SCRTEXT_M>
+     <SCRTEXT_L>Nome pacch.</SCRTEXT_L>
+    </item>
+   </DD04_TEXTS>
   </asx:values>
  </asx:abap>
 </abapGit>

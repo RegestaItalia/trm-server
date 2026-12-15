@@ -1,30 +1,30 @@
 CLASS /atrm/cl_object_ccpr DEFINITION
   PUBLIC
   INHERITING FROM /atrm/cl_object
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
     METHODS /atrm/if_object~get_dependencies REDEFINITION.
+
   PROTECTED SECTION.
+
   PRIVATE SECTION.
 ENDCLASS.
 
 
-
 CLASS /atrm/cl_object_ccpr IMPLEMENTATION.
-
   METHOD /atrm/if_object~get_dependencies.
     DATA:
-      lr_table       TYPE REF TO data,
-      lv_table       TYPE tabname,
-      lv_where       TYPE string,
-      lv_name        TYPE sobj_name,
-      ls_dependency  TYPE /atrm/object_dependency.
+      lr_table      TYPE REF TO data,
+      lv_table      TYPE tabname,
+      lv_where      TYPE string,
+      lv_name       TYPE sobj_name,
+      ls_dependency TYPE /atrm/object_dependency.
 
     FIELD-SYMBOLS:
-      <lt_rows>       TYPE STANDARD TABLE,
-      <ls_row>        TYPE any,
-      <lv_class>      TYPE any.
+      <lt_rows>  TYPE STANDARD TABLE,
+      <ls_row>   TYPE any,
+      <lv_class> TYPE any.
 
     lv_name = me->key-obj_name.
     REPLACE ALL OCCURRENCES OF '''' IN lv_name WITH ''''''.
@@ -41,7 +41,8 @@ CLASS /atrm/cl_object_ccpr IMPLEMENTATION.
           IF sy-subrc = 0 AND <lv_class> IS NOT INITIAL.
             TRY.
                 CALL METHOD get_tadir_dependency
-                  EXPORTING object = 'CLAS' obj_name = <lv_class>
+                  EXPORTING object     = 'CLAS'
+                            obj_name   = <lv_class>
                   RECEIVING dependency = ls_dependency.
                 APPEND ls_dependency TO dependencies.
               CATCH cx_root.
@@ -53,5 +54,4 @@ CLASS /atrm/cl_object_ccpr IMPLEMENTATION.
         " optional client-copy profile API may not exist in the target system
     ENDTRY.
   ENDMETHOD.
-
 ENDCLASS.

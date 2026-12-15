@@ -17,13 +17,10 @@ FUNCTION /atrm/get_installed_packages.
       IF package_name IS INITIAL.
         packages = /atrm/cl_core=>get_installed_packages( ).
       ELSE.
-        packages = /atrm/cl_core=>get_installed_packages(
-          package_name     = package_name
-          package_registry = package_registry
-        ).
+        packages = /atrm/cl_core=>get_installed_packages( package_name     = package_name
+                                                          package_registry = package_registry ).
       ENDIF.
     CATCH /atrm/cx_exception INTO go_exc.
       PERFORM handle_exception.
   ENDTRY.
-
 ENDFUNCTION.
