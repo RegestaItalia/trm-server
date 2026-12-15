@@ -6,10 +6,10 @@
 "! <p>
 "! Parameters: SERVICE_ID (mandatory) is the technical service name with its
 "! version, as /IWFND/MAINT_SERVICE shows it, for example ZMY_SERVICE_0001.
-"! SYSTEM_ALIAS (optional) is the Gateway system alias; when empty, the only
-"! alias of the client flagged Local SAP GW is used. TRANSPORT (optional,
-"! &LANDSCAPE_TRANSPORT&) is the request that records the assignment for the
-"! next systems of the landscape.
+"! SYSTEM_ALIAS (optional) is the Gateway system alias; when empty, the alias
+"! of the client flagged Local SAP GW is used, and LOCAL when several are
+"! flagged. TRANSPORT (optional, &LANDSCAPE_TRANSPORT&) is the request that
+"! records the assignment for the next systems of the landscape.
 "! </p>
 "! <p>
 "! PRE: asks for execution when the service has no system alias, or when it
@@ -78,7 +78,8 @@ CLASS /atrm/cl_pa_assign_ov2_alias DEFINITION
                gc_assign_method    TYPE abap_methname VALUE 'ASSIGN_SYS_ALIAS_TO_SRV', "#EC NOTEXT
                gc_alias_table      TYPE tabname       VALUE '/IWFND/C_DFSYAL',         "#EC NOTEXT
                gc_assignment_table TYPE tabname       VALUE '/IWFND/C_MGDEAM',         "#EC NOTEXT
-               gc_registry_table   TYPE tabname       VALUE '/IWFND/I_MED_SRH'.        "#EC NOTEXT
+               gc_registry_table   TYPE tabname       VALUE '/IWFND/I_MED_SRH',        "#EC NOTEXT
+               gc_local_alias      TYPE ty_alias      VALUE 'LOCAL'.                   "#EC NOTEXT
 
     "! Upper-case service, or an exception when it is empty or too long
     CLASS-METHODS check_service
@@ -102,7 +103,8 @@ CLASS /atrm/cl_pa_assign_ov2_alias DEFINITION
       RETURNING VALUE(rv_aliases) TYPE string
       RAISING   /atrm/cx_exception.
 
-    "! The alias passed, checked, or the only local alias of the client
+    "! The alias passed, checked, or the local alias of the client: the only
+    "! one flagged, or LOCAL when several are
     CLASS-METHODS resolve_alias
       IMPORTING !iv_system_alias TYPE string
       EXPORTING !ev_alias        TYPE ty_alias
@@ -395,6 +397,13 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
 
     IF lv_count = 1.
       READ TABLE lt_alias INTO ev_alias INDEX 1.
+      RETURN.
+    ENDIF.
+
+    " several local aliases: LOCAL is the standard name of the local Gateway
+    READ TABLE lt_alias WITH KEY table_line = gc_local_alias TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      ev_alias = gc_local_alias.
       RETURN.
     ENDIF.
 

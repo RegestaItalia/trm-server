@@ -6,9 +6,10 @@
 "! <p>
 "! Parameters: SERVICE_GROUP (mandatory) is the service group, usually the
 "! name of the service binding. SYSTEM_ALIAS (optional) is the Gateway system
-"! alias; when empty, the only alias of the client flagged Local SAP GW is
-"! used. TRANSPORT (optional, &LANDSCAPE_TRANSPORT&) is the request that
-"! records the publication for the next systems of the landscape.
+"! alias; when empty, the alias of the client flagged Local SAP GW is used,
+"! and LOCAL when several are flagged. TRANSPORT (optional,
+"! &LANDSCAPE_TRANSPORT&) is the request that records the publication for the
+"! next systems of the landscape.
 "! </p>
 "! <p>
 "! PRE: asks for execution when the group is not published, or when it is
@@ -75,7 +76,8 @@ CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
 
   PRIVATE SECTION.
     CONSTANTS: gc_facade      TYPE seoclsname VALUE '/IWFND/CL_V4_COF_FACADE', "#EC NOTEXT
-               gc_alias_table TYPE tabname    VALUE '/IWFND/C_DFSYAL'.         "#EC NOTEXT
+               gc_alias_table TYPE tabname    VALUE '/IWFND/C_DFSYAL',         "#EC NOTEXT
+               gc_local_alias TYPE ty_alias   VALUE 'LOCAL'.                   "#EC NOTEXT
 
     "! Upper-case group, or an exception when it is empty
     CLASS-METHODS check_group
@@ -92,7 +94,8 @@ CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
       RETURNING VALUE(rv_published) TYPE abap_bool
       RAISING   /atrm/cx_exception.
 
-    "! The alias passed, checked, or the only local alias of the client
+    "! The alias passed, checked, or the local alias of the client: the only
+    "! one flagged, or LOCAL when several are
     CLASS-METHODS resolve_alias
       IMPORTING !iv_system_alias TYPE string
       EXPORTING !ev_alias        TYPE ty_alias
@@ -336,6 +339,13 @@ CLASS /atrm/cl_pa_publish_ov4_group IMPLEMENTATION.
 
     IF lv_count = 1.
       READ TABLE lt_alias INTO ev_alias INDEX 1.
+      RETURN.
+    ENDIF.
+
+    " several local aliases: LOCAL is the standard name of the local Gateway
+    READ TABLE lt_alias WITH KEY table_line = gc_local_alias TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      ev_alias = gc_local_alias.
       RETURN.
     ENDIF.
 
