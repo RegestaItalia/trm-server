@@ -19,7 +19,7 @@ CLASS /atrm/cl_utilities DEFINITION
 
     "! Get a binary file from the application server
     "! @parameter file_path | Absolute path to the binary file
-    "! @parameter file      | File content as xstring
+    "! @parameter file      | File content as xstring (initial when the file is empty)
     CLASS-METHODS get_binary_file
       IMPORTING file_path TYPE string
       EXPORTING file      TYPE xstring
@@ -243,7 +243,8 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
         /atrm/cx_exception=>raise( io_root = lo_file ).
     ENDTRY.
     CLOSE DATASET file_path.
-    IF lv_subrc <> 0.
+    " 4 = end of file: the file is empty, not unreadable
+    IF lv_subrc <> 0 AND lv_subrc <> 4.
       CONCATENATE 'Couldn''t read file' file_path INTO lv_message SEPARATED BY space. "#EC NOTEXT
       /atrm/cx_exception=>raise( iv_message = lv_message ).
     ENDIF.
