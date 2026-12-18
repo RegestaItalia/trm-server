@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@abaplint/cli": "^2.119.46",
-    "@abaplint/core": "^2.120.145"
+    "@abaplint/core": "^2.120.145",
+    "open-rfc": "latest"
   }
 }

@@ -2013,20 +2013,23 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
     " TR_COPY_COMM commits the copied entries before they're sorted, and sorting refuses client-specific
     " entries in a client without transports (TR 080): run SAP's transport checks of the source entries
     " against this transport first, so that a copy SAP would refuse adds nothing to it
-    DATA: ls_header    TYPE trwbo_request_header,
-          lt_e071      TYPE STANDARD TABLE OF e071,
-          lt_e071k     TYPE STANDARD TABLE OF e071k,
-          ls_e071      TYPE e071,
-          ls_e071k     TYPE e071k,
-          lt_messages  TYPE ctsgerrmsgs,
-          ls_message   TYPE ctsgerrmsg,
-          lv_message   TYPE string,
-          lt_params    TYPE abap_func_parmbind_tab,
-          ls_param     TYPE abap_func_parmbind,
-          lt_excps     TYPE abap_func_excpbind_tab,
-          ls_excp      TYPE abap_func_excpbind,
-          lr_e071k_str TYPE REF TO data,
-          lt_chk_param TYPE abap_func_parmbind_tab.
+    DATA: ls_header        TYPE trwbo_request_header,
+          lt_e071          TYPE STANDARD TABLE OF e071,
+          lt_e071k         TYPE STANDARD TABLE OF e071k,
+          ls_e071          TYPE e071,
+          ls_e071k         TYPE e071k,
+          lt_messages      TYPE ctsgerrmsgs,
+          ls_message       TYPE ctsgerrmsg,
+          lv_message       TYPE string,
+          lt_params        TYPE abap_func_parmbind_tab,
+          ls_param         TYPE abap_func_parmbind,
+          lt_excps         TYPE abap_func_excpbind_tab,
+          ls_excp          TYPE abap_func_excpbind,
+          lr_e071k_str     TYPE REF TO data,
+          lt_chk_param     TYPE abap_func_parmbind_tab,
+          lr_key_str       TYPE REF TO data,
+          lt_key_str_param TYPE abap_func_parmbind_tab,
+          lv_check_key_str TYPE rs38l_fnam VALUE 'TR_REQ_CHECK_KEY_STR'. "#EC NOTEXT
     CONSTANTS: lc_kind_exporting TYPE i VALUE 10, " = abap_func_exporting
                lc_kind_importing TYPE i VALUE 20, " = abap_func_importing
                lc_kind_tables    TYPE i VALUE 30, " = abap_func_tables
@@ -2129,15 +2132,36 @@ CLASS /atrm/cl_transport IMPLEMENTATION.
         CHANGING   ct_messages       = lt_messages
         EXCEPTIONS OTHERS            = 1.
     ENDLOOP.
+    " long table keys: TR_REQ_CHECK_KEY_STR is missing on old releases (SAP_BASIS 700/702), like
+    " WT_E071K_STR. Run it only where it exists, and call it through a variable: a static call
+    " would make it a required SAP entry of the package, and the install on old releases would abort
     IF lr_e071k_str IS BOUND.
+      lr_key_str = create_fm_param_data( funcname  = lv_check_key_str
+                                         parameter = 'IS_KEY' ).
+    ENDIF.
+    IF lr_key_str IS BOUND.
       ASSIGN lr_e071k_str->* TO <lt_e071k_str>.
-      LOOP AT <lt_e071k_str> ASSIGNING <ls_e071k_str>.
-        CALL FUNCTION 'TR_REQ_CHECK_KEY_STR'
-          EXPORTING  is_key            = <ls_e071k_str>
-                     is_request_header = ls_header
-                     iv_collect_mode   = 'X'
-          CHANGING   ct_messages       = lt_messages
-          EXCEPTIONS OTHERS            = 1.
+      ASSIGN lr_key_str->* TO <ls_e071k_str>.
+      ls_param-name  = 'IS_KEY'.
+      ls_param-kind  = lc_kind_exporting.
+      ls_param-value = lr_key_str.
+      INSERT ls_param INTO TABLE lt_key_str_param.
+      ls_param-name = 'IS_REQUEST_HEADER'.
+      ls_param-kind = lc_kind_exporting.
+      GET REFERENCE OF ls_header INTO ls_param-value.
+      INSERT ls_param INTO TABLE lt_key_str_param.
+      CALL METHOD add_fm_value
+        EXPORTING name   = 'IV_COLLECT_MODE'
+                  value  = 'X'
+        CHANGING  params = lt_key_str_param.
+      ls_param-name = 'CT_MESSAGES'.
+      ls_param-kind = lc_kind_changing.
+      GET REFERENCE OF lt_messages INTO ls_param-value.
+      INSERT ls_param INTO TABLE lt_key_str_param.
+      LOOP AT <lt_e071k_str> INTO <ls_e071k_str>.
+        CALL FUNCTION lv_check_key_str
+          PARAMETER-TABLE lt_key_str_param
+          EXCEPTION-TABLE lt_excps.
       ENDLOOP.
     ENDIF.
 
