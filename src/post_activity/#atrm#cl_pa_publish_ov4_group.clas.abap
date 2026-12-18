@@ -80,8 +80,8 @@ CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
     " entry and the install would abort on releases without SAP Gateway
     CLASS-DATA gv_facade TYPE seoclsname VALUE '/IWFND/CL_V4_COF_FACADE'. "#EC NOTEXT
 
-    CONSTANTS: gc_alias_table TYPE tabname    VALUE '/IWFND/C_DFSYAL',         "#EC NOTEXT
-               gc_local_alias TYPE ty_alias   VALUE 'LOCAL'.                   "#EC NOTEXT
+    CONSTANTS: gc_alias_table TYPE tabname  VALUE '/IWFND/C_DFSYAL', "#EC NOTEXT
+               gc_local_alias TYPE ty_alias VALUE 'LOCAL'.           "#EC NOTEXT
 
     "! Upper-case group, or an exception when it is empty
     CLASS-METHODS check_group
