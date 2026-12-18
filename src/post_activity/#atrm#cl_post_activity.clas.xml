@@ -518,16 +518,26 @@
     </TLINE>
     <TLINE>
      <TDFORMAT>B1</TDFORMAT>
-     <TDLINE>The value is empty when the install creates no landscape transport:</TDLINE>
+     <TDLINE>When the install creates no landscape transport (temporary packages ($</TDLINE>
     </TLINE>
     <TLINE>
-     <TDLINE>temporary packages ($ packages) and systems without a transport target.</TDLINE>
+     <TDLINE>packages) and systems without a transport target), TRM leaves the</TDLINE>
     </TLINE>
     <TLINE>
-     <TDLINE>Handle the empty value (for example skip the recording and return a</TDLINE>
+     <TDLINE>parameter out. If it is OPTIONAL, the activity runs and the parameter is</TDLINE>
     </TLINE>
     <TLINE>
-     <TDLINE>warning).</TDLINE>
+     <TDLINE>initial: handle it (for example skip the recording and return a</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>warning). If it is mandatory, TRM skips the activity with a warning.</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDFORMAT>B1</TDFORMAT>
+     <TDLINE>Make the parameter OPTIONAL when the activity is useful without a</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>transport.</TDLINE>
     </TLINE>
     <TLINE>
      <TDFORMAT>B1</TDFORMAT>
@@ -722,13 +732,16 @@
     </TLINE>
     <TLINE>
      <TDFORMAT>B1</TDFORMAT>
-     <TDLINE>When a new release is published, the post activities of the latest</TDLINE>
+     <TDLINE>When a new release is published, the post activities of the previous</TDLINE>
     </TLINE>
     <TLINE>
-     <TDLINE>release are copied. The activity will run again on every update, so it</TDLINE>
+     <TDLINE>release are copied: the release installed on the system, or the latest</TDLINE>
     </TLINE>
     <TLINE>
-     <TDLINE>must be safe to repeat.</TDLINE>
+     <TDLINE>one on the registry when the installed one is not available there. The</TDLINE>
+    </TLINE>
+    <TLINE>
+     <TDLINE>activity will run again on every update, so it must be safe to repeat.</TDLINE>
     </TLINE>
     <TLINE>
      <TDFORMAT>B1</TDFORMAT>

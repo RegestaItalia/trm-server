@@ -146,12 +146,22 @@ CLASS /atrm/cl_package DEFINITION
     "! TR_REQ_CHECK_OBJECT buffers the last checked package, with the consolidation target of its
     "! stored transport layer, in a static (SS_TDEVC) and reads TDEVC again only for a different
     "! package. The static lives as long as the session, so it outlives an RFC call: checking another
-    "! package (a read-only check, its result is irrelevant) makes the next check of this one read it again
+    "! package (a read-only check, its result is irrelevant) makes the next check of this one read it again.
+    "! The check is run with the stored header of the request when it exists: the check buffers the
+    "! header too, and a header without target makes the next check of the request refuse its objects
+    "! (TK 306). The system message is kept, so a later failure without one doesn't report the check
     "! @parameter devclass | Package whose buffered check data is discarded
     "! @parameter request  | Request the check is run for
     CLASS-METHODS refresh_request_check
       IMPORTING devclass TYPE devclass
                 request  TYPE trkorr.
+
+    "! Whether the package belongs to a namespace this system isn't the producer of (a recipient,
+    "! with a repair license only): CTS records a change of it as a repair
+    "! @parameter devclass | Package name
+    CLASS-METHODS is_foreign_namespace
+      IMPORTING devclass      TYPE devclass
+      RETURNING VALUE(result) TYPE abap_bool.
 ENDCLASS.
 
 
@@ -859,6 +869,11 @@ CLASS /atrm/cl_package IMPLEMENTATION.
     IF sy-subrc = 0 AND lv_srcsystem IS NOT INITIAL AND lv_srcsystem <> sy-sysid.
       lv_task_type = 'R'.
     ENDIF.
+    " a new package of a namespace this system only repairs is a repair too: with a correction
+    " task CTS finds no matching task (TK 248, seen on SAP_BASIS 702)
+    IF lv_task_type IS INITIAL AND is_foreign_namespace( package->package_name ) = abap_true.
+      lv_task_type = 'R'.
+    ENDIF.
     CONCATENATE 'TRM package' package->package_name INTO lv_text SEPARATED BY space.
     " RS_CORR_INSERT records the package in a task of the current user
     lo_transport = /atrm/cl_transport=>create_workbench( text      = lv_text
@@ -939,7 +954,14 @@ CLASS /atrm/cl_package IMPLEMENTATION.
   METHOD refresh_request_check.
     DATA: lv_devclass TYPE devclass,
           ls_object   TYPE e071,
-          ls_header   TYPE trwbo_request_header.
+          ls_header   TYPE trwbo_request_header,
+          lv_msgid    TYPE sy-msgid,
+          lv_msgty    TYPE sy-msgty,
+          lv_msgno    TYPE sy-msgno,
+          lv_msgv1    TYPE sy-msgv1,
+          lv_msgv2    TYPE sy-msgv2,
+          lv_msgv3    TYPE sy-msgv3,
+          lv_msgv4    TYPE sy-msgv4.
 
     " TADIR has a DEVCLASS column too
     lv_devclass = devclass.
@@ -954,13 +976,67 @@ CLASS /atrm/cl_package IMPLEMENTATION.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
-    " only the header is checked: the request doesn't need to exist
-    ls_header-trkorr         = request.
-    ls_header-trfunction     = 'K'.
+
+    " the check fails on purpose (e.g. TK 306 for a package of another target): its message must
+    " not become the one of a later failure that sets none
+    lv_msgid = sy-msgid.
+    lv_msgty = sy-msgty.
+    lv_msgno = sy-msgno.
+    lv_msgv1 = sy-msgv1.
+    lv_msgv2 = sy-msgv2.
+    lv_msgv3 = sy-msgv3.
+    lv_msgv4 = sy-msgv4.
+
+    " the stored header, target included: the check buffers it for the next check of the request
+    ls_header-trkorr = request.
+    CALL FUNCTION 'TRINT_READ_REQUEST_HEADER'
+      EXPORTING  iv_read_e070  = 'X'
+                 iv_read_e070c = 'X'
+      CHANGING   cs_request    = ls_header
+      EXCEPTIONS OTHERS        = 1.
+    IF sy-subrc <> 0.
+      " a deleted request: only the header is checked, it doesn't need to exist
+      CLEAR ls_header.
+      ls_header-trkorr     = request.
+      ls_header-trfunction = 'K'.
+    ENDIF.
     ls_header-clients_filled = 'X'.
     CALL FUNCTION 'TR_REQ_CHECK_OBJECT'
       EXPORTING  is_object         = ls_object
                  is_request_header = ls_header
       EXCEPTIONS OTHERS            = 1.
+
+    sy-msgid = lv_msgid.
+    sy-msgty = lv_msgty.
+    sy-msgno = lv_msgno.
+    sy-msgv1 = lv_msgv1.
+    sy-msgv2 = lv_msgv2.
+    sy-msgv3 = lv_msgv3.
+    sy-msgv4 = lv_msgv4.
+  ENDMETHOD.
+
+  METHOD is_foreign_namespace.
+    DATA: lv_tail      TYPE devclass,
+          lv_offset    TYPE i,
+          lv_length    TYPE i,
+          lv_namespace TYPE trnspace-namespace,
+          lv_role      TYPE trnspace-role.
+
+    result = abap_false.
+    IF devclass IS INITIAL OR devclass(1) <> '/'.
+      RETURN.
+    ENDIF.
+    lv_tail = devclass+1.
+    FIND '/' IN lv_tail MATCH OFFSET lv_offset.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    " /NS/ with both slashes
+    lv_length = lv_offset + 2.
+    lv_namespace = devclass(lv_length).
+    SELECT SINGLE role FROM trnspace INTO lv_role WHERE namespace = lv_namespace.
+    IF sy-subrc = 0 AND lv_role <> 'P'.
+      result = abap_true.
+    ENDIF.
   ENDMETHOD.
 ENDCLASS.

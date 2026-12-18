@@ -8,6 +8,13 @@ Legend
 + : added
 - : removed
 
+2026-12-18 v8.2.1
+-------------------
+* create package (sap_basis 702, temporary request): the cts check run to refresh the package buffer used a request header without target, which the next check of the request reused: the package save then failed with tk 306 ("transport objects from package ... to target ... only")
+* create package: the message of that check (e.g. tk 306 for an unrelated package) is no longer reported for a save failing without a message
+* create package (sap_basis 702, temporary request): a new package of a namespace the system only repairs is recorded in a repair task (was: tk 248, "no matching task exists under request")
+* reset table buffer (sap_basis 702): when sbuf_reset_buffered_table fails (reset_error for tdevc and tadir, kernel 722) the table is invalidated with sbuf_tbx_reset, as on releases without it (was: "table buffer of tdevc could not be reset", which failed an install after the import)
+
 2026-12-15 v8.2.0
 -------------------
 + sap_basis 7.00 sp12 support (minimum tested release, was 7.02): syntax, install/publish flow and installer
