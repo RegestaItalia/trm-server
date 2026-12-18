@@ -74,8 +74,12 @@ CLASS /atrm/cl_pa_assign_ov2_alias DEFINITION
   PROTECTED SECTION.
 
   PRIVATE SECTION.
-    CONSTANTS: gc_facade           TYPE seoclsname    VALUE '/IWFND/CL_COF_FACADE',    "#EC NOTEXT
-               gc_assign_method    TYPE abap_methname VALUE 'ASSIGN_SYS_ALIAS_TO_SRV', "#EC NOTEXT
+    " A variable, not a constant: the compiler resolves a constant class name in
+    " CALL METHOD (name)=>..., so the publish would make the class a required SAP
+    " entry and the install would abort on releases without SAP Gateway
+    CLASS-DATA gv_facade TYPE seoclsname VALUE '/IWFND/CL_COF_FACADE'. "#EC NOTEXT
+
+    CONSTANTS: gc_assign_method    TYPE abap_methname VALUE 'ASSIGN_SYS_ALIAS_TO_SRV', "#EC NOTEXT
                gc_alias_table      TYPE tabname       VALUE '/IWFND/C_DFSYAL',         "#EC NOTEXT
                gc_assignment_table TYPE tabname       VALUE '/IWFND/C_MGDEAM',         "#EC NOTEXT
                gc_registry_table   TYPE tabname       VALUE '/IWFND/I_MED_SRH',        "#EC NOTEXT
@@ -267,7 +271,7 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
 
     rv_has = abap_false.
     CALL METHOD cl_abap_typedescr=>describe_by_name
-      EXPORTING  p_name         = gc_facade
+      EXPORTING  p_name         = gv_facade
       RECEIVING  p_descr_ref    = lo_type
       EXCEPTIONS type_not_found = 1
                  OTHERS         = 2.
@@ -462,7 +466,7 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
 
     " the first assignment is the default one, as /IWFND/MAINT_SERVICE does
     CALL METHOD cl_abap_typedescr=>describe_by_name
-      EXPORTING  p_name         = gc_facade
+      EXPORTING  p_name         = gv_facade
       RECEIVING  p_descr_ref    = lo_type
       EXCEPTIONS type_not_found = 1
                  OTHERS         = 2.
@@ -480,7 +484,7 @@ CLASS /atrm/cl_pa_assign_ov2_alias IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        CALL METHOD (gc_facade)=>(gc_assign_method)
+        CALL METHOD (gv_facade)=>(gc_assign_method)
           PARAMETER-TABLE lt_parambind.
       CATCH cx_root INTO lx_error.
         ROLLBACK WORK.

@@ -75,9 +75,13 @@ CLASS /atrm/cl_pa_publish_ov4_group DEFINITION
   PROTECTED SECTION.
 
   PRIVATE SECTION.
-    CONSTANTS: gc_facade      TYPE seoclsname VALUE '/IWFND/CL_V4_COF_FACADE', "#EC NOTEXT
-               gc_alias_table TYPE tabname    VALUE '/IWFND/C_DFSYAL',         "#EC NOTEXT
-               gc_local_alias TYPE ty_alias   VALUE 'LOCAL'.                   "#EC NOTEXT
+    " A variable, not a constant: the compiler resolves a constant class name in
+    " CALL METHOD (name)=>..., so the publish would make the class a required SAP
+    " entry and the install would abort on releases without SAP Gateway
+    CLASS-DATA gv_facade TYPE seoclsname VALUE '/IWFND/CL_V4_COF_FACADE'. "#EC NOTEXT
+
+    CONSTANTS: gc_alias_table TYPE tabname  VALUE '/IWFND/C_DFSYAL', "#EC NOTEXT
+               gc_local_alias TYPE ty_alias VALUE 'LOCAL'.           "#EC NOTEXT
 
     "! Upper-case group, or an exception when it is empty
     CLASS-METHODS check_group
@@ -244,7 +248,7 @@ CLASS /atrm/cl_pa_publish_ov4_group IMPLEMENTATION.
 
     rv_has = abap_false.
     CALL METHOD cl_abap_typedescr=>describe_by_name
-      EXPORTING  p_name         = gc_facade
+      EXPORTING  p_name         = gv_facade
       RECEIVING  p_descr_ref    = lo_type
       EXCEPTIONS type_not_found = 1
                  OTHERS         = 2.
@@ -277,7 +281,7 @@ CLASS /atrm/cl_pa_publish_ov4_group IMPLEMENTATION.
           lv_text   TYPE string.
 
     TRY.
-        CALL METHOD (gc_facade)=>('IS_GROUP_PUBLISHED')
+        CALL METHOD (gv_facade)=>('IS_GROUP_PUBLISHED')
           EXPORTING iv_group_id     = iv_group
           RECEIVING rv_is_published = rv_published.
       CATCH cx_root INTO lx_error.
@@ -388,7 +392,7 @@ CLASS /atrm/cl_pa_publish_ov4_group IMPLEMENTATION.
     " no request of the facade: it accepts only a customizing request,
     " the publication is recorded in the landscape request by RECORD
     TRY.
-        CALL METHOD (gc_facade)=>('PUBLISH_GROUP')
+        CALL METHOD (gv_facade)=>('PUBLISH_GROUP')
           EXPORTING iv_group_id         = iv_group
                     iv_system_alias     = iv_alias
                     iv_do_not_transport = abap_true
