@@ -14,6 +14,10 @@ Legend
 * create package: the message of that check (e.g. tk 306 for an unrelated package) is no longer reported for a save failing without a message
 * create package (sap_basis 702, temporary request): a new package of a namespace the system only repairs is recorded in a repair task (was: tk 248, "no matching task exists under request")
 * reset table buffer (sap_basis 702): when sbuf_reset_buffered_table fails (reset_error for tdevc and tadir, kernel 722) the table is invalidated with sbuf_tbx_reset, as on releases without it (was: "table buffer of tdevc could not be reset", which failed an install after the import)
+* install on releases without sap gateway: the facade classes of the odata v2 alias and odata v4 service group post activities were published as required sap entries, so the install aborted; they are now resolved at runtime
+* install on releases without tr_req_check_key_str (sap_basis 700/702): the function module was published as a required sap entry, so the install aborted; the transport copy check now calls it dynamically, only where it exists
+* read binary file: an empty file is returned as empty content (was: "couldn't read file")
+! post activity class documentation: landscape transport parameter left out when the install creates no landscape transport, release the post activities are copied from
 
 2026-12-15 v8.2.0
 -------------------
