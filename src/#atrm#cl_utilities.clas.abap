@@ -758,11 +758,12 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD reset_table_buffer.
-    DATA: lv_subrc     TYPE sy-subrc,
-          lv_tbx_reset TYPE abap_bool,
-          lv_message   TYPE string,
-          lv_pufferung TYPE dd09l-pufferung,
-          lv_buff_id   TYPE i.
+    DATA: lv_subrc      TYPE sy-subrc,
+          lv_tbx_reset  TYPE abap_bool,
+          lv_message    TYPE string,
+          lv_pufferung  TYPE dd09l-pufferung,
+          lv_buff_id    TYPE i,
+          lv_sbuf_reset TYPE rs38l_fnam VALUE 'SBUF_RESET_BUFFERED_TABLE'. "#EC NOTEXT
 
     IF tabname IS INITIAL.
       /atrm/cx_exception=>raise( iv_message = 'No table name' ).
@@ -770,9 +771,11 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
     " this server first, then the other application servers (REST calls can reach any of them).
     " When the other servers can't be reset (or REMOTE isn't known on this release),
-    " this server is reset alone: the RFC session that called runs here
+    " this server is reset alone: the RFC session that called runs here.
+    " Called through a variable: a static call would make it a required SAP entry of the package,
+    " and the install on releases without it (e.g. SAP_BASIS 700) would abort
     TRY.
-        CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+        CALL FUNCTION lv_sbuf_reset
           EXPORTING  remote  = 'X'
                      tabname = tabname
           EXCEPTIONS OTHERS  = 1.
@@ -788,7 +791,7 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
       IF lv_subrc = 0.
         RETURN.
       ENDIF.
-      CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+      CALL FUNCTION lv_sbuf_reset
         EXPORTING  tabname = tabname
         EXCEPTIONS OTHERS  = 1.
       lv_subrc = sy-subrc.

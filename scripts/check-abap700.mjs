@@ -78,6 +78,10 @@ const MISSING_TYPES = [
   'decfloat16', 'int8', 'abap_boolean',
 ];
 
+// Function modules and authorization objects missing on 7.00. Naming them in the statement
+// publishes them as required SAP entries, so the install aborts even when the code has a fallback.
+const MISSING_LITERALS = ['tr_req_check_key_str', 'sbuf_reset_buffered_table', 's_tabu_nam'];
+
 const ABAP_TYPES = /\babap_(true|false|bool|undefined|parmbind|parmbind_tab|excpbind|excpbind_tab|func_\w+|typekind_\w+|component_tab)\b/i;
 
 // Splits cleaned lines into statements, remembering the first line of each.
@@ -145,6 +149,11 @@ for (const file of files) {
       const re = new RegExp('(^|[^\\w/\'])' + name.replace(/\//g, '\\/') + '\\b', 'i');
       if (re.test(l)) report(file, i, 'missing-class', `${name.toUpperCase()} does not exist on 7.00: see AGENTS.md for the replacement or resolve it dynamically`);
     }
+    // the literal is blanked in the cleaned line: read it from the raw one
+    const lit = /\b(?:CALL\s+FUNCTION|AUTHORITY-CHECK\s+OBJECT)\s+'/i.test(l)
+      && /\b(?:CALL\s+FUNCTION|AUTHORITY-CHECK\s+OBJECT)\s+'([^']+)'/i.exec(rawLines[i]);
+    if (lit && MISSING_LITERALS.includes(lit[1].toLowerCase()))
+      report(file, i, 'required-entry', `${lit[1]} does not exist on 7.00 and a literal makes it a required SAP entry: pass the name through a variable`);
     const tm = /\b(TYPE|LIKE)\s+(REF\s+TO\s+|STANDARD\s+TABLE\s+OF\s+|TABLE\s+OF\s+|SORTED\s+TABLE\s+OF\s+|HASHED\s+TABLE\s+OF\s+)?([\w\/]+)/gi;
     let mm;
     while ((mm = tm.exec(l)) !== null) {

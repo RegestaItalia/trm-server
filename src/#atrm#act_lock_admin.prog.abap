@@ -214,10 +214,12 @@ FORM check_delete_allowed CHANGING pv_allowed TYPE abap_bool.
     MESSAGE 'Not authorized to delete locks (ZTRM_AUTH)' TYPE 'S' DISPLAY LIKE 'E'.
     RETURN.
   ENDIF.
-* S_TABU_NAM does not exist on older SAP_BASIS 700 SPs: fall back to S_TABU_DIS
+* S_TABU_NAM does not exist on older SAP_BASIS 700 SPs: fall back to S_TABU_DIS.
+* The check gets the object through a variable: a literal would make S_TABU_NAM a required SAP
+* entry of the package, and the install on releases without it would abort
   SELECT SINGLE objct FROM tobj INTO lv_objct WHERE objct = 'S_TABU_NAM'.
   IF sy-subrc = 0.
-    AUTHORITY-CHECK OBJECT 'S_TABU_NAM'
+    AUTHORITY-CHECK OBJECT lv_objct
                     ID 'ACTVT' FIELD '02'
                     ID 'TABLE' FIELD '/ATRM/ACT_LOCK'.
     IF sy-subrc <> 0.
