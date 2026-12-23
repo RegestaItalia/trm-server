@@ -30,24 +30,9 @@ It acts as the secure bridge between the **SAP application server** and the **TR
 
 It exposes the APIs that allow TRM to import/export transports, and, as a consequence, it must be installed **only** on source and target systems, as its not required on any other system in the landscape.
 
-```
-  ┌──────────────────────────────────────────────┐             ┌──────────────┐
-  │                  TRM Client                  │ ◀─ HTTPS ─▶ │ TRM Registry │
-  └─────┬───────────────┬───────────────┬────────┘             └──────────────┘
-        │ RFC           │ REST          │ custom plugin
-        │               │               │ (any protocol)
-        │               │               ▼
-┌───────┼───────────────┼────── SAP system (source or target) ──┐
-│       │               ▼                                       │
-│       │          ┌──────────┐                                 │
-│       │          │ trm-rest │                                 │
-│       │          └────┬─────┘                                 │
-│       ▼               ▼                                       │
-│  ┌──────────────────────────┐             ┌────────────────┐  │
-│  │        trm-server        │─ SAP APIs ─▶│ CTS transports │  │
-│  └──────────────────────────┘             └────────────────┘  │
-└───────────────────────────────────────────────────────────────┘
-```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RegestaItalia/trm-docs/main/docs/assets/architecture.svg" alt="TRM architecture: the TRM Client connects to a registry (trmregistry.com or custom) over HTTPS and to trm-server on the SAP system through RFC, REST (trm-rest) or a custom plugin">
+</p>
 
 RFC and REST connectors ship with TRM by default, and REST also requires [trm-rest](https://github.com/RegestaItalia/trm-rest). Plugins can add other connection types, such as [SAP BTP destinations](https://docs.trmregistry.com/client/btp_destination/).
 
