@@ -19,7 +19,7 @@ CLASS /atrm/cl_utilities DEFINITION
 
     "! Get a binary file from the application server
     "! @parameter file_path | Absolute path to the binary file
-    "! @parameter file      | File content as xstring
+    "! @parameter file      | File content as xstring (initial when the file is empty)
     CLASS-METHODS get_binary_file
       IMPORTING file_path TYPE string
       EXPORTING file      TYPE xstring
@@ -243,7 +243,8 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
         /atrm/cx_exception=>raise( io_root = lo_file ).
     ENDTRY.
     CLOSE DATASET file_path.
-    IF lv_subrc <> 0.
+    " 4 = end of file: the file is empty, not unreadable
+    IF lv_subrc <> 0 AND lv_subrc <> 4.
       CONCATENATE 'Couldn''t read file' file_path INTO lv_message SEPARATED BY space. "#EC NOTEXT
       /atrm/cx_exception=>raise( iv_message = lv_message ).
     ENDIF.
@@ -757,11 +758,12 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD reset_table_buffer.
-    DATA: lv_subrc     TYPE sy-subrc,
-          lv_missing   TYPE abap_bool,
-          lv_message   TYPE string,
-          lv_pufferung TYPE dd09l-pufferung,
-          lv_buff_id   TYPE i.
+    DATA: lv_subrc      TYPE sy-subrc,
+          lv_tbx_reset  TYPE abap_bool,
+          lv_message    TYPE string,
+          lv_pufferung  TYPE dd09l-pufferung,
+          lv_buff_id    TYPE i,
+          lv_sbuf_reset TYPE rs38l_fnam VALUE 'SBUF_RESET_BUFFERED_TABLE'. "#EC NOTEXT
 
     IF tabname IS INITIAL.
       /atrm/cx_exception=>raise( iv_message = 'No table name' ).
@@ -769,30 +771,40 @@ CLASS /atrm/cl_utilities IMPLEMENTATION.
 
     " this server first, then the other application servers (REST calls can reach any of them).
     " When the other servers can't be reset (or REMOTE isn't known on this release),
-    " this server is reset alone: the RFC session that called runs here
+    " this server is reset alone: the RFC session that called runs here.
+    " Called through a variable: a static call would make it a required SAP entry of the package,
+    " and the install on releases without it (e.g. SAP_BASIS 700) would abort
     TRY.
-        CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+        CALL FUNCTION lv_sbuf_reset
           EXPORTING  remote  = 'X'
                      tabname = tabname
           EXCEPTIONS OTHERS  = 1.
         lv_subrc = sy-subrc.
       CATCH cx_sy_dyn_call_illegal_func.
         " SBUF_RESET_BUFFERED_TABLE doesn't exist on old releases (e.g. SAP_BASIS 700)
-        lv_missing = abap_true.
+        lv_tbx_reset = abap_true.
       CATCH cx_sy_dyn_call_error.
         lv_subrc = 1.
     ENDTRY.
 
-    IF lv_missing = abap_false.
+    IF lv_tbx_reset = abap_false.
       IF lv_subrc = 0.
         RETURN.
       ENDIF.
-      CALL FUNCTION 'SBUF_RESET_BUFFERED_TABLE'
+      CALL FUNCTION lv_sbuf_reset
         EXPORTING  tabname = tabname
         EXCEPTIONS OTHERS  = 1.
       lv_subrc = sy-subrc.
-    ELSE.
-      " Old releases: SBUF_TBX_RESET with SYNC invalidates the table on this server and writes a
+      " SAP_BASIS 702 (kernel 722): the local invalidation (DB_TBX INVAL_HERE) of a single record
+      " buffered table such as TDEVC fails (RESET_ERROR, DB_TBX return code 9404), while
+      " SBUF_TBX_RESET with SYNC works: it is used as on old releases
+      IF lv_subrc <> 0.
+        lv_tbx_reset = abap_true.
+      ENDIF.
+    ENDIF.
+
+    IF lv_tbx_reset = abap_true.
+      " Old releases, or the newer API failed: SBUF_TBX_RESET with SYNC invalidates the table on this server and writes a
       " synchronization record, so the other application servers invalidate it at their next
       " buffer synchronization. Single record buffered tables (e.g. TDEVC, TADIR) live in their
       " own buffer (1), generic and fully buffered tables in the generic buffer (0)

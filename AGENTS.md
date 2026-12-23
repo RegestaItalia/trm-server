@@ -67,6 +67,13 @@ reliably catch all of these SAP_BASIS 700 differences:
   include `CL_ABAP_PSE`, `/UI2/CL_JSON`, newer package APIs, RAP/workbench APIs and LXE
   translation types/classes. Resolve them dynamically and catch `CX_ROOT` so absence
   degrades cleanly.
+- **A fallback is not enough: optional objects must not be named in the statement.**
+  `CALL FUNCTION 'X'` and `AUTHORITY-CHECK OBJECT 'X'` make `X` a required SAP entry when
+  the package is published, so the install aborts where `X` is missing, even if the code
+  catches that at runtime. Pass the name through a variable (`CALL FUNCTION lv_funcname`,
+  `AUTHORITY-CHECK OBJECT lv_objct`). Found so far: `TR_REQ_CHECK_KEY_STR`,
+  `SBUF_RESET_BUFFERED_TABLE`, `S_TABU_NAM`. Add new ones to `MISSING_LITERALS` in
+  `scripts/check-abap700.mjs`. `npm run test-backwards` checks the published entries.
 - Do not depend on standard type `SYMSG`/`SYMSG_TAB` being present. The project-owned
   `/ATRM/SYMSG` structure and `/ATRM/SYMSG_TAB` table type are the portable contract.
 - **No `&&` string operator.** Use `CONCATENATE ... INTO ...`, with `SEPARATED BY space`

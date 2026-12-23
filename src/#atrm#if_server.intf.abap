@@ -2,5 +2,5 @@ INTERFACE /atrm/if_server
   PUBLIC.
 
 
-  CONSTANTS version TYPE string VALUE '8.2.0'. "#EC NOTEXT
+  CONSTANTS version TYPE string VALUE '8.2.1'. "#EC NOTEXT
 ENDINTERFACE.
