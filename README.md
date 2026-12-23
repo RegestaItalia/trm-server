@@ -31,24 +31,25 @@ It acts as the secure bridge between the **SAP application server** and the **TR
 It exposes the APIs that allow TRM to import/export transports, and, as a consequence, it must be installed **only** on source and target systems, as its not required on any other system in the landscape.
 
 ```
-              ┌──────────────────────────┐
-              │        TRM Client        │
-              └─────────────┬────────────┘
-                            │
-                            │  System Connector
-                            │  (RFC SDK / REST / BTP / ...)
-                            ▼
-              ┌──────────────────────────┐
-              │        trm-server        │
-              │  (Installed on SAP)      │
-              └─────────────┬────────────┘
-                            │
-                            │  Native SAP APIs
-                            ▼
-              ┌──────────────────────────┐
-              │        SAP System        │
-              └──────────────────────────┘
+  ┌──────────────────────────────────────────────┐             ┌──────────────┐
+  │                  TRM Client                  │ ◀─ HTTPS ─▶ │ TRM Registry │
+  └─────┬───────────────┬───────────────┬────────┘             └──────────────┘
+        │ RFC           │ REST          │ custom plugin
+        │               │               │ (any protocol)
+        │               │               ▼
+┌───────┼───────────────┼────── SAP system (source or target) ──┐
+│       │               ▼                                       │
+│       │          ┌──────────┐                                 │
+│       │          │ trm-rest │                                 │
+│       │          └────┬─────┘                                 │
+│       ▼               ▼                                       │
+│  ┌──────────────────────────┐             ┌────────────────┐  │
+│  │        trm-server        │─ SAP APIs ─▶│ CTS transports │  │
+│  └──────────────────────────┘             └────────────────┘  │
+└───────────────────────────────────────────────────────────────┘
 ```
+
+RFC and REST connectors ship with TRM by default, and REST also requires [trm-rest](https://github.com/RegestaItalia/trm-rest). Plugins can add other connection types, such as [SAP BTP destinations](https://docs.trmregistry.com/client/btp_destination/).
 
 # Documentation
 
@@ -56,7 +57,7 @@ Full documentation can be seen at [https://docs.trmregistry.com](https://docs.tr
 
 # Basic Usage
 
-In a typical scenario, TRM Client connects to a SAP system through a **System Connector** (RFC SDK, REST, BTP, etc.).  
+In a typical scenario, TRM Client connects to a SAP system through a **System Connector** (RFC, REST or a custom plugin).  
 After checking that **trm-server** is installed on the system, the client uses its APIs to perform secure and controlled transport export and import operations.  
 If not installed, the client can still communicate directly with the SAP system, but with limited capabilities and without extended TRM features.
 
